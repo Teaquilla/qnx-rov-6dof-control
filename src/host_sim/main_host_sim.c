@@ -166,26 +166,26 @@ int main(void) {
 
     sim_metrics_t s1 = run_episode(true, true, false, false,
                                    rov_vec3_make(2.0, 0.0, 0.0), T, dt);
-    printf("[S1 preview] Step setpoint (no dist): pos_rmse=%.4f m, att_rmse=%.4f rad, overshoot=%.2f%%, settle=%.2f s, max_iter=%u\n",
-           s1.pos_rmse_m, s1.att_rmse_rad, s1.overshoot_pct, s1.settling_time_s, s1.max_qp_iter);
+    printf("[S1 preview] Step setpoint (no dist): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, overshoot=%.2f%%, settle=%.2f s, max_iter=%u\n",
+           s1.pos_rmse_m, s1.att_rmse_rad, s1.energy_u2, s1.overshoot_pct, s1.settling_time_s, s1.max_qp_iter);
 
     sim_metrics_t s2_naive = run_episode(false, false, true, false,
                                          rov_vec3_make(2.0, 1.0, 0.5), T, dt);
     sim_metrics_t s2_qp = run_episode(true, true, true, false,
                                       rov_vec3_make(2.0, 1.0, 0.5), T, dt);
-    printf("[Demo A preview] Current pulse - Naive+NoDOB: pos_rmse=%.4f m, att_rmse=%.4f rad, E=%.1f\n",
+    printf("[Demo A preview] Current pulse - Naive+NoDOB: pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
            s2_naive.pos_rmse_m, s2_naive.att_rmse_rad, s2_naive.energy_u2);
-    printf("[Demo A preview] Current pulse - QP+DOB:      pos_rmse=%.4f m, att_rmse=%.4f rad, E=%.1f, max_iter=%u\n",
+    printf("[Demo A preview] Current pulse - QP+DOB:      pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, max_iter=%u\n",
            s2_qp.pos_rmse_m, s2_qp.att_rmse_rad, s2_qp.energy_u2, s2_qp.max_qp_iter);
 
     sim_metrics_t s4_nofault = run_episode(false, true, false, true,
                                            rov_vec3_make(2.0, 1.0, 0.5), T, dt);
     sim_metrics_t s4_qp = run_episode(true, true, false, true,
                                       rov_vec3_make(2.0, 1.0, 0.5), T, dt);
-    printf("[Demo B preview] T0 fault @4s - Naive (unaware): pos_rmse=%.4f m, att_rmse=%.4f rad\n",
-           s4_nofault.pos_rmse_m, s4_nofault.att_rmse_rad);
-    printf("[Demo B preview] T0 fault @4s - QP (reconfig):   pos_rmse=%.4f m, att_rmse=%.4f rad, max_iter=%u\n",
-           s4_qp.pos_rmse_m, s4_qp.att_rmse_rad, s4_qp.max_qp_iter);
+    printf("[Demo B preview] T0 fault @4s - Naive (unaware): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
+           s4_nofault.pos_rmse_m, s4_nofault.att_rmse_rad, s4_nofault.energy_u2);
+    printf("[Demo B preview] T0 fault @4s - QP (reconfig):   pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, max_iter=%u\n",
+           s4_qp.pos_rmse_m, s4_qp.att_rmse_rad, s4_qp.energy_u2, s4_qp.max_qp_iter);
 
     return (s1.finite_ok && s2_qp.finite_ok && s4_qp.finite_ok) ? 0 : 1;
 }

@@ -1,0 +1,41 @@
+# Cross-compile QNX 8.0 target binaries using QNX SDP 8.0 qcc.
+# Requires QNX environment sourced (qnxsdp-env.bat on Windows or qnxsdp-env.sh on Linux).
+
+QCC      ?= qcc
+QNX_ARCH ?= gcc_ntox86_64
+QCFLAGS  ?= -V$(QNX_ARCH) -std=c11 -D_QNX_SOURCE -O2 -Wall -Wextra -Werror -pedantic -Iinclude
+QLDFLAGS ?= -V$(QNX_ARCH) -lm
+
+QNX_BUILD := build/qnx/$(QNX_ARCH)
+CORE_SRCS := \
+	src/core/math_6dof.c \
+	src/core/rov_model.c \
+	src/core/allocator_qp.c \
+	src/core/dob.c \
+	src/core/controller_6dof.c \
+	src/core/plant_rov.c
+
+CORE_OBJS := $(patsubst src/core/%.c,$(QNX_BUILD)/core_%.o,$(CORE_SRCS))
+
+BINS := \
+	$(QNX_BUILD)/dob_node \
+	$(QNX_BUILD)/ctrl_node \
+	$(QNX_BUILD)/alloc_node \
+	$(QNX_BUILD)/plant_sim \
+	$(QNX_BUILD)/supervisor
+
+.PHONY: all clean
+
+all: $(BINS)
+
+$(QNX_BUILD):
+	@mkdir -p $(QNX_BUILD)
+
+$(QNX_BUILD)/core_%.o: src/core/%.c | $(QNX_BUILD)
+	$(QCC) $(QCFLAGS) -c $< -o $@
+
+$(QNX_BUILD)/%: src/qnx/%.c $(CORE_OBJS) | $(QNX_BUILD)
+	$(QCC) $(QCFLAGS) $< $(CORE_OBJS) $(QLDFLAGS) -o $@
+
+clean:
+	rm -rf build/qnx
