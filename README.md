@@ -40,8 +40,8 @@ A zero-heap-allocation **C11** 6-DoF underwater ROV flight-control stack (8-thru
 
 ### QNX-Specific Technologies Used
 - **Native Microkernel IPC (`name_attach` / `name_open` / `MsgSend` / `MsgReceive` / `MsgReply`):** Fixed-size POD structs in [`include/ipc_protocol.h`](include/ipc_protocol.h) with zero dynamic memory allocation in any real-time loop.
-- **Process Fault Isolation & Live Recovery (Demo C / R5):** Killing `dob_node` via `SIGKILL` mid-flight triggers a safe zero-feedforward fallback in `plant_sim` (1 fallback tick, `0` deadline misses at 200 Hz) while `supervisor` respawns `dob_node` and `plant_sim` automatically reconnects.
-- **Real-Time Scheduling & Timing (`SCHED_FIFO`, `timer_create` + `MsgReceivePulse`, `ClockCycles()`):** Deterministic periodic pacing and cycle-accurate telemetry. Under 20 CPU-bound background processes at 200 Hz, default priority (`prio=0`) misses `3000/3000` deadlines (`p50 = 52.0 ms` 3-hop IPC RTT) while `SCHED_FIFO` (`prio=20`) achieves `0/3000` misses (`p50 = 21.55 µs`, *emulated*).
+- **Process Fault Isolation & Live Recovery (Demo C / R5):** A general `waitpid(-1, WNOHANG)` watchdog in `supervisor` monitors `dob_node`, `ctrl_node`, and `alloc_node`. Killing any worker via `SIGKILL` mid-flight triggers safe fallback in `plant_sim` (`0` deadline misses at 200 Hz) while `supervisor` respawns the node (`6.9–7.3 ms`, *emulated*) and `plant_sim` automatically reconnects via `name_open()`.
+- **Real-Time Scheduling & Timing (`SCHED_FIFO`, `timer_create` + `MsgReceivePulse`, `ClockCycles()`):** Deterministic periodic pacing and cycle-accurate telemetry. Under 20 CPU-bound background processes at 200 Hz, default priority (`prio=0`) misses `3000/3000` deadlines (`p50 = 52.0 ms` 3-hop IPC RTT) while `SCHED_FIFO` (`prio=20`) achieves `0/3000` misses (`p50 = 16.01 µs`, *emulated*).
 
 ---
 
@@ -101,8 +101,8 @@ bash tools/run_qnx_bench.sh
 - **S5 (Actuator Energy):** Matches baseline energy (`ratio = 1.0000`).
 
 ### QNX 8.0 Multi-Process IPC on QEMU
-- **Host vs QNX Output Parity (`R6`):** Exact `0.00000000` difference across `S1`, `Demo A`, and `Demo B` at 200 Hz.
-- **Process Fault Isolation (`R5` / Demo C):** `SIGKILL` on `dob_node` recovered in `4.641 ms` (`kill_to_ready_ms`, *emulated*), `1` fallback tick, `0` deadline misses.
+- **Host vs QNX Output Parity (`R6`):** Exact `0.00000000` difference across `S1` (`0.60077690 m`), `Demo A` (`pos_rmse = 0.70101173 m`, `att_rmse = 0.10951072 rad` with 3D `10°, -8°, 35°` target), and `Demo B` (`pos_rmse = 0.69567489 m`, `att_rmse = 0.10529148 rad`) at 200 Hz.
+- **General Watchdog Fault Isolation (`R5` / Demo C):** `SIGKILL` recovery verified across all 3 IPC workers with `0` deadline misses: `dob_node` (`7.017 ms`, `5` fallback ticks), `alloc_node` (`6.909 ms`, `4` fallback ticks), and `ctrl_node` (`7.328 ms`, `4` fallback ticks) (*emulated*).
 
 ![ROV Demos Trajectory](docs/figures/rov_demos_trajectory.png)
 ![QNX Layer 4 Emulated Benchmarks](docs/figures/qnx_jitter_and_r4_r7.png)

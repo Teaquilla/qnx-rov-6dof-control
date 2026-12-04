@@ -15,6 +15,15 @@
 extern char **environ;
 
 #define MAX_STRESS_PROCS 32
+#define NUM_WORKERS      3
+
+typedef struct {
+    const char *name;
+    const char *svc_name;
+    char        bin_path[256];
+    pid_t       pid;
+    uint32_t    respawns;
+} worker_slot_t;
 
 static pid_t spawn_proc(char *const argv[]) {
     pid_t pid = -1;
@@ -58,10 +67,17 @@ static int run_cpu_burn_worker(void) {
     return (int)(acc & 1ULL);
 }
 
+static double elapsed_ms(const struct timespec *start, const struct timespec *now) {
+    double sec = (double)(now->tv_sec - start->tv_sec);
+    double nsec = (double)(now->tv_nsec - start->tv_nsec);
+    return sec * 1000.0 + nsec / 1e6;
+}
+
 int main(int argc, char **argv) {
     const char *bin_dir = ".";
     const char *scenario = "demo_a";
     const char *csv_path = NULL;
+    const char *kill_target = "dob";
     int rate_hz = 200;
     int steps = 2400;
     int prio = 0;
@@ -90,42 +106,64 @@ int main(int argc, char **argv) {
             fault_test = true;
         } else if (strcmp(argv[i], "--kill-delay-ms") == 0 && i + 1 < argc) {
             kill_delay_ms = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--kill-target") == 0 && i + 1 < argc) {
+            kill_target = argv[++i];
         }
     }
 
     if (stress_procs < 0) stress_procs = 0;
     if (stress_procs > MAX_STRESS_PROCS) stress_procs = MAX_STRESS_PROCS;
 
-    char path_dob[256], path_ctrl[256], path_alloc[256], path_plant[256];
-    snprintf(path_dob, sizeof(path_dob), "%s/dob_node", bin_dir);
-    snprintf(path_ctrl, sizeof(path_ctrl), "%s/ctrl_node", bin_dir);
-    snprintf(path_alloc, sizeof(path_alloc), "%s/alloc_node", bin_dir);
+    int target_idx = 0;
+    if (strcmp(kill_target, "ctrl") == 0) {
+        target_idx = 1;
+    } else if (strcmp(kill_target, "alloc") == 0) {
+        target_idx = 2;
+    }
+
+    char path_plant[256];
     snprintf(path_plant, sizeof(path_plant), "%s/plant_sim", bin_dir);
+
+    worker_slot_t workers[NUM_WORKERS];
+    memset(workers, 0, sizeof(workers));
+    workers[0].name = "dob";
+    workers[0].svc_name = ROV_SVC_DOB;
+    snprintf(workers[0].bin_path, sizeof(workers[0].bin_path), "%s/dob_node", bin_dir);
+
+    workers[1].name = "ctrl";
+    workers[1].svc_name = ROV_SVC_CTRL;
+    snprintf(workers[1].bin_path, sizeof(workers[1].bin_path), "%s/ctrl_node", bin_dir);
+
+    workers[2].name = "alloc";
+    workers[2].svc_name = ROV_SVC_ALLOC;
+    snprintf(workers[2].bin_path, sizeof(workers[2].bin_path), "%s/alloc_node", bin_dir);
 
     char prio_str[16], rate_str[16], steps_str[16];
     snprintf(prio_str, sizeof(prio_str), "%d", prio);
     snprintf(rate_str, sizeof(rate_str), "%d", rate_hz);
     snprintf(steps_str, sizeof(steps_str), "%d", steps);
 
-    char *dob_argv[] = {path_dob, "--prio", prio_str, NULL};
-    char *ctrl_argv[] = {path_ctrl, "--prio", prio_str, NULL};
-    char *alloc_argv[] = {path_alloc, "--prio", prio_str, NULL};
-
-    pid_t pid_dob = spawn_proc(dob_argv);
-    pid_t pid_ctrl = spawn_proc(ctrl_argv);
-    pid_t pid_alloc = spawn_proc(alloc_argv);
-    if (pid_dob <= 0 || pid_ctrl <= 0 || pid_alloc <= 0) {
-        return 1;
+    for (int w = 0; w < NUM_WORKERS; ++w) {
+        char *w_argv[] = {workers[w].bin_path, "--prio", prio_str, NULL};
+        workers[w].pid = spawn_proc(w_argv);
+        if (workers[w].pid <= 0) {
+            for (int j = 0; j < w; ++j) {
+                kill(workers[j].pid, SIGTERM);
+                waitpid(workers[j].pid, NULL, 0);
+            }
+            return 1;
+        }
     }
 
-    if (!wait_service_ready(ROV_SVC_DOB, 3000, NULL) ||
-        !wait_service_ready(ROV_SVC_CTRL, 3000, NULL) ||
-        !wait_service_ready(ROV_SVC_ALLOC, 3000, NULL)) {
-        fprintf(stderr, "[supervisor] one or more worker IPC services failed to start\n");
-        kill(pid_dob, SIGTERM);
-        kill(pid_ctrl, SIGTERM);
-        kill(pid_alloc, SIGTERM);
-        return 1;
+    for (int w = 0; w < NUM_WORKERS; ++w) {
+        if (!wait_service_ready(workers[w].svc_name, 3000, NULL)) {
+            fprintf(stderr, "[supervisor] worker %s IPC service failed to start\n", workers[w].name);
+            for (int j = 0; j < NUM_WORKERS; ++j) {
+                kill(workers[j].pid, SIGTERM);
+                waitpid(workers[j].pid, NULL, 0);
+            }
+            return 1;
+        }
     }
 
     pid_t stress_pids[MAX_STRESS_PROCS];
@@ -153,35 +191,77 @@ int main(int argc, char **argv) {
 
     pid_t pid_plant = spawn_proc(plant_argv);
     if (pid_plant <= 0) {
-        kill(pid_dob, SIGTERM);
-        kill(pid_ctrl, SIGTERM);
-        kill(pid_alloc, SIGTERM);
+        for (int s = 0; s < stress_procs; ++s) {
+            if (stress_pids[s] > 0) {
+                kill(stress_pids[s], SIGTERM);
+                waitpid(stress_pids[s], NULL, 0);
+            }
+        }
+        for (int w = 0; w < NUM_WORKERS; ++w) {
+            kill(workers[w].pid, SIGTERM);
+            waitpid(workers[w].pid, NULL, 0);
+        }
         return 1;
     }
 
-    if (fault_test) {
-        struct timespec delay = {kill_delay_ms / 1000, (kill_delay_ms % 1000) * 1000000L};
-        nanosleep(&delay, NULL);
+    const uint64_t cps = qnx_cycles_per_sec();
+    struct timespec t_start, t_now;
+    clock_gettime(CLOCK_MONOTONIC, &t_start);
 
-        const uint64_t cps = qnx_cycles_per_sec();
-        uint64_t t_kill = ClockCycles();
-        kill(pid_dob, SIGKILL);
-        int st_dob = 0;
-        waitpid(pid_dob, &st_dob, 0);
-        uint64_t t_reaped = ClockCycles();
-
-        pid_dob = spawn_proc(dob_argv);
-        uint64_t t_ready = 0ULL;
-        bool back = (pid_dob > 0) && wait_service_ready(ROV_SVC_DOB, 3000, &t_ready);
-        double kill_to_ready_ms = back ? (qnx_cycles_to_us(t_ready - t_kill, cps) / 1000.0) : -1.0;
-        double respawn_to_ready_ms = back ? (qnx_cycles_to_us(t_ready - t_reaped, cps) / 1000.0) : -1.0;
-        printf("[supervisor R5/DemoC] killed dob_node (SIGKILL), respawned pid=%d ready=%d, "
-               "kill_to_ready_ms=%.3f, respawn_to_ready_ms=%.3f (emulated)\n",
-               (int)pid_dob, back ? 1 : 0, kill_to_ready_ms, respawn_to_ready_ms);
-    }
-
+    bool fault_injected = false;
+    uint64_t t_kill_cyc = 0ULL;
+    pid_t killed_pid = -1;
+    bool plant_done = false;
     int plant_status = 0;
-    waitpid(pid_plant, &plant_status, 0);
+
+    while (!plant_done) {
+        if (fault_test && !fault_injected) {
+            clock_gettime(CLOCK_MONOTONIC, &t_now);
+            if (elapsed_ms(&t_start, &t_now) >= (double)kill_delay_ms) {
+                killed_pid = workers[target_idx].pid;
+                t_kill_cyc = ClockCycles();
+                kill(killed_pid, SIGKILL);
+                fault_injected = true;
+            }
+        }
+
+        int st = 0;
+        pid_t dead_pid;
+        while ((dead_pid = waitpid(-1, &st, WNOHANG)) > 0) {
+            if (dead_pid == pid_plant) {
+                plant_done = true;
+                plant_status = st;
+                break;
+            }
+
+            for (int w = 0; w < NUM_WORKERS; ++w) {
+                if (workers[w].pid == dead_pid) {
+                    uint64_t t_reaped = ClockCycles();
+                    char *w_argv[] = {workers[w].bin_path, "--prio", prio_str, NULL};
+                    pid_t new_pid = spawn_proc(w_argv);
+                    uint64_t t_ready = 0ULL;
+                    bool back = (new_pid > 0) && wait_service_ready(workers[w].svc_name, 3000, &t_ready);
+                    workers[w].pid = new_pid;
+                    workers[w].respawns++;
+
+                    double respawn_ms = back ? (qnx_cycles_to_us(t_ready - t_reaped, cps) / 1000.0) : -1.0;
+                    double kill_ms = (back && fault_injected && dead_pid == killed_pid)
+                        ? (qnx_cycles_to_us(t_ready - t_kill_cyc, cps) / 1000.0)
+                        : respawn_ms;
+                    printf("[supervisor R5/watchdog] target=%s_node old_pid=%d -> respawn_pid=%d "
+                           "ready=%d kill_to_ready_ms=%.3f respawn_to_ready_ms=%.3f (emulated)\n",
+                           workers[w].name, (int)dead_pid, (int)new_pid,
+                           back ? 1 : 0, kill_ms, respawn_ms);
+                    break;
+                }
+            }
+        }
+
+        if (!plant_done) {
+            struct timespec poll_ts = {0, 2000000L}; /* 2 ms watchdog tick */
+            nanosleep(&poll_ts, NULL);
+        }
+    }
 
     for (int s = 0; s < stress_procs; ++s) {
         if (stress_pids[s] > 0) {
@@ -190,12 +270,16 @@ int main(int argc, char **argv) {
         }
     }
 
-    kill(pid_dob, SIGTERM);
-    kill(pid_ctrl, SIGTERM);
-    kill(pid_alloc, SIGTERM);
-    waitpid(pid_dob, NULL, 0);
-    waitpid(pid_ctrl, NULL, 0);
-    waitpid(pid_alloc, NULL, 0);
+    for (int w = 0; w < NUM_WORKERS; ++w) {
+        if (workers[w].pid > 0) {
+            kill(workers[w].pid, SIGTERM);
+            waitpid(workers[w].pid, NULL, 0);
+        }
+    }
+
+    while (waitpid(-1, NULL, WNOHANG) > 0) {
+        /* Drain any remaining child status */
+    }
 
     return WIFEXITED(plant_status) ? WEXITSTATUS(plant_status) : 1;
 }

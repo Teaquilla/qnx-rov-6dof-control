@@ -178,10 +178,13 @@ int main(int argc, char **argv) {
     rov_plant_state_init(&plant);
     rov_plant_env_init(&env);
 
+    const double deg2rad = 3.14159265358979323846 / 180.0;
     rov_setpoint_t sp;
     sp.pos_world = (scen == SCEN_S1) ? rov_vec3_make(2.0, 0.0, 0.0) : rov_vec3_make(2.0, 1.0, 0.5);
     sp.vel_world = rov_vec3_zero();
-    sp.quat_des = rov_quat_identity();
+    sp.quat_des = (scen == SCEN_S1)
+        ? rov_quat_identity()
+        : rov_quat_from_euler_zyx(10.0 * deg2rad, -8.0 * deg2rad, 35.0 * deg2rad);
     sp.omega_body = rov_vec3_zero();
 
     const uint64_t cps = qnx_cycles_per_sec();
@@ -197,7 +200,11 @@ int main(int argc, char **argv) {
     uint32_t deadline_misses = 0U;
     uint32_t dob_fallback_ticks = 0U;
     uint32_t dob_reconnects = 0U;
-    const int reconnect_div = (rate_hz / 20 > 1) ? (rate_hz / 20) : 1;
+    uint32_t ctrl_fallback_ticks = 0U;
+    uint32_t ctrl_reconnects = 0U;
+    uint32_t alloc_fallback_ticks = 0U;
+    uint32_t alloc_reconnects = 0U;
+    const int reconnect_div = (rate_hz / 50 > 1) ? (rate_hz / 50) : 1;
 
     if (timer_settime(timer_id, 0, &its, NULL) == -1) {
         fprintf(stderr, "[plant_sim] timer_settime failed: %s\n", strerror(errno));
@@ -236,8 +243,13 @@ int main(int argc, char **argv) {
         if ((scen == SCEN_DEMO_A && t_sim >= 2.0 && t_sim <= 7.0) ||
             (scen == SCEN_DEMO_C && t_sim >= 1.5 && t_sim <= 9.0)) {
             env.current_vel_world = rov_vec3_make(0.35, 0.85, -0.20);
+            env.ext_torque_body = rov_vec3_make(0.25, -0.20, 0.30);
+        } else if (scen == SCEN_DEMO_B) {
+            env.current_vel_world = rov_vec3_make(0.25, 0.30, -0.05);
+            env.ext_torque_body = rov_vec3_zero();
         } else {
             env.current_vel_world = rov_vec3_zero();
+            env.ext_torque_body = rov_vec3_zero();
         }
 
         uint8_t fault_mask = (scen == SCEN_DEMO_B && t_sim >= 4.0) ? (uint8_t)(1U << 0) : 0U;
@@ -245,52 +257,90 @@ int main(int argc, char **argv) {
 
         uint64_t ipc_cycles = 0ULL;
 
-        /* 1. ctrl_node IPC */
-        rov_ipc_ctrl_req_t ctrl_req;
-        rov_ipc_ctrl_rep_t ctrl_rep;
-        memset(&ctrl_req, 0, sizeof(ctrl_req));
-        ctrl_req.type = ROV_MSG_CTRL_STEP;
-        ctrl_req.compensate_dob = use_dob ? 1U : 0U;
-        ctrl_req.seq = (uint32_t)k;
-        ctrl_req.pos_world = plant.pos_world;
-        ctrl_req.vel_world = plant.vel_world;
-        ctrl_req.quat = plant.quat;
-        ctrl_req.omega_body = plant.omega_body;
-        ctrl_req.sp = sp;
-        ctrl_req.f_ext_hat = f_hat;
+        /* 1. ctrl_node IPC with safe fallback & live reconnect */
+        double w_des[ROV_NUM_AXES] = {0.0};
+        g_ctrl_comp_us[k] = 0.0;
+        if (coid_ctrl == -1 && (k % reconnect_div == 0)) {
+            int new_coid = name_open(ROV_SVC_CTRL, 0);
+            if (new_coid != -1) {
+                coid_ctrl = new_coid;
+                ctrl_reconnects++;
+            }
+        }
+        if (coid_ctrl != -1) {
+            rov_ipc_ctrl_req_t ctrl_req;
+            rov_ipc_ctrl_rep_t ctrl_rep;
+            memset(&ctrl_req, 0, sizeof(ctrl_req));
+            ctrl_req.type = ROV_MSG_CTRL_STEP;
+            ctrl_req.compensate_dob = use_dob ? 1U : 0U;
+            ctrl_req.seq = (uint32_t)k;
+            ctrl_req.pos_world = plant.pos_world;
+            ctrl_req.vel_world = plant.vel_world;
+            ctrl_req.quat = plant.quat;
+            ctrl_req.omega_body = plant.omega_body;
+            ctrl_req.sp = sp;
+            ctrl_req.f_ext_hat = f_hat;
 
-        uint64_t t0 = ClockCycles();
-        if (MsgSend(coid_ctrl, &ctrl_req, sizeof(ctrl_req), &ctrl_rep, sizeof(ctrl_rep)) == -1) {
-            memset(&ctrl_rep, 0, sizeof(ctrl_rep));
-        }
-        uint64_t t1 = ClockCycles();
-        ipc_cycles += (t1 - t0);
-        g_ctrl_comp_us[k] = qnx_cycles_to_us(ctrl_rep.compute_cycles, cps);
-
-        /* 2. alloc_node IPC */
-        rov_ipc_alloc_req_t alloc_req;
-        rov_ipc_alloc_rep_t alloc_rep;
-        memset(&alloc_req, 0, sizeof(alloc_req));
-        alloc_req.type = ROV_MSG_ALLOC_STEP;
-        alloc_req.fault_mask = fault_mask;
-        alloc_req.use_qp = use_qp ? 1U : 0U;
-        alloc_req.seq = (uint32_t)k;
-        for (size_t a = 0; a < ROV_NUM_AXES; ++a) {
-            alloc_req.w_des[a] = ctrl_rep.w_des[a];
+            uint64_t t0 = ClockCycles();
+            int rc_ctrl = MsgSend(coid_ctrl, &ctrl_req, sizeof(ctrl_req), &ctrl_rep, sizeof(ctrl_rep));
+            uint64_t t1 = ClockCycles();
+            if (rc_ctrl == -1) {
+                name_close(coid_ctrl);
+                coid_ctrl = -1;
+                ctrl_fallback_ticks++;
+            } else {
+                ipc_cycles += (t1 - t0);
+                g_ctrl_comp_us[k] = qnx_cycles_to_us(ctrl_rep.compute_cycles, cps);
+                for (size_t a = 0; a < ROV_NUM_AXES; ++a) {
+                    w_des[a] = ctrl_rep.w_des[a];
+                }
+            }
+        } else {
+            ctrl_fallback_ticks++;
         }
 
-        t0 = ClockCycles();
-        if (MsgSend(coid_alloc, &alloc_req, sizeof(alloc_req), &alloc_rep, sizeof(alloc_rep)) == -1) {
-            memset(&alloc_rep, 0, sizeof(alloc_rep));
+        /* 2. alloc_node IPC with safe zero-thrust fallback & live reconnect */
+        g_alloc_comp_us[k] = 0.0;
+        if (coid_alloc == -1 && (k % reconnect_div == 0)) {
+            int new_coid = name_open(ROV_SVC_ALLOC, 0);
+            if (new_coid != -1) {
+                coid_alloc = new_coid;
+                alloc_reconnects++;
+            }
         }
-        t1 = ClockCycles();
-        ipc_cycles += (t1 - t0);
-        g_alloc_comp_us[k] = qnx_cycles_to_us(alloc_rep.compute_cycles, cps);
-        if (alloc_rep.iterations > max_qp_iter) {
-            max_qp_iter = alloc_rep.iterations;
-        }
-        for (size_t i = 0; i < ROV_NUM_THRUSTERS; ++i) {
-            u_cmd[i] = alloc_rep.u_cmd[i];
+        if (coid_alloc != -1) {
+            rov_ipc_alloc_req_t alloc_req;
+            rov_ipc_alloc_rep_t alloc_rep;
+            memset(&alloc_req, 0, sizeof(alloc_req));
+            alloc_req.type = ROV_MSG_ALLOC_STEP;
+            alloc_req.fault_mask = fault_mask;
+            alloc_req.use_qp = use_qp ? 1U : 0U;
+            alloc_req.seq = (uint32_t)k;
+            for (size_t a = 0; a < ROV_NUM_AXES; ++a) {
+                alloc_req.w_des[a] = w_des[a];
+            }
+
+            uint64_t t0 = ClockCycles();
+            int rc_alloc = MsgSend(coid_alloc, &alloc_req, sizeof(alloc_req), &alloc_rep, sizeof(alloc_rep));
+            uint64_t t1 = ClockCycles();
+            if (rc_alloc == -1) {
+                name_close(coid_alloc);
+                coid_alloc = -1;
+                memset(u_cmd, 0, sizeof(u_cmd));
+                alloc_fallback_ticks++;
+            } else {
+                ipc_cycles += (t1 - t0);
+                g_alloc_comp_us[k] = qnx_cycles_to_us(alloc_rep.compute_cycles, cps);
+                if (alloc_rep.iterations > max_qp_iter) {
+                    max_qp_iter = alloc_rep.iterations;
+                }
+                for (size_t i = 0; i < ROV_NUM_THRUSTERS; ++i) {
+                    u_cmd[i] = alloc_rep.u_cmd[i];
+                }
+            }
+        } else {
+            memset(u_cmd, 0, sizeof(u_cmd));
+            alloc_fallback_ticks++;
         }
 
         /* 3. Plant dynamics step */
@@ -331,9 +381,9 @@ int main(int argc, char **argv) {
                     dob_req.u_applied[i] = u_actual[i];
                 }
 
-                t0 = ClockCycles();
+                uint64_t t0 = ClockCycles();
                 int rc_dob = MsgSend(coid_dob, &dob_req, sizeof(dob_req), &dob_rep, sizeof(dob_rep));
-                t1 = ClockCycles();
+                uint64_t t1 = ClockCycles();
                 if (rc_dob == -1) {
                     name_close(coid_dob);
                     coid_dob = -1;
@@ -389,8 +439,13 @@ int main(int argc, char **argv) {
     printf("final_pos=(%.8f, %.8f, %.8f) final_vel=(%.8f, %.8f, %.8f)\n",
            plant.pos_world.x, plant.pos_world.y, plant.pos_world.z,
            plant.vel_world.x, plant.vel_world.y, plant.vel_world.z);
-    printf("fault_isolation: dob_fallback_ticks=%u, dob_reconnects=%u, deadline_misses=%u\n",
-           dob_fallback_ticks, dob_reconnects, deadline_misses);
+    printf("fault_isolation: dob_fallback_ticks=%u dob_reconnects=%u "
+           "ctrl_fallback_ticks=%u ctrl_reconnects=%u "
+           "alloc_fallback_ticks=%u alloc_reconnects=%u deadline_misses=%u\n",
+           dob_fallback_ticks, dob_reconnects,
+           ctrl_fallback_ticks, ctrl_reconnects,
+           alloc_fallback_ticks, alloc_reconnects,
+           deadline_misses);
     printf("wake_jitter_us (emulated): min=%.2f p50=%.2f p99=%.2f p99.9=%.2f max=%.2f\n",
            jit.min_v, jit.p50_v, jit.p99_v, jit.p999_v, jit.max_v);
     printf("ipc_rtt_us     (emulated): min=%.2f p50=%.2f p99=%.2f p99.9=%.2f max=%.2f\n",

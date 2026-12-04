@@ -160,6 +160,22 @@ rov_quat_t rov_quat_from_axis_angle(rov_vec3_t axis, double angle_rad) {
     return rov_quat_normalize(rov_quat_make(cos(half), axis.x * s, axis.y * s, axis.z * s));
 }
 
+rov_quat_t rov_quat_from_euler_zyx(double roll_rad, double pitch_rad, double yaw_rad) {
+    double cr = cos(0.5 * roll_rad);
+    double sr = sin(0.5 * roll_rad);
+    double cp = cos(0.5 * pitch_rad);
+    double sp = sin(0.5 * pitch_rad);
+    double cy = cos(0.5 * yaw_rad);
+    double sy = sin(0.5 * yaw_rad);
+
+    return rov_quat_normalize(rov_quat_make(
+        cr * cp * cy + sr * sp * sy,
+        sr * cp * cy - cr * sp * sy,
+        cr * sp * cy + sr * cp * sy,
+        cr * cp * sy - sr * sp * cy
+    ));
+}
+
 rov_vec3_t rov_quat_rotate_vec3(rov_quat_t q, rov_vec3_t v_body) {
     rov_quat_t qn = rov_quat_normalize(q);
     rov_vec3_t qv = rov_vec3_make(qn.x, qn.y, qn.z);

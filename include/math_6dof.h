@@ -57,6 +57,7 @@ rov_quat_t rov_quat_conj(rov_quat_t q);
 rov_quat_t rov_quat_inv(rov_quat_t q);
 rov_quat_t rov_quat_mul(rov_quat_t a, rov_quat_t b);
 rov_quat_t rov_quat_from_axis_angle(rov_vec3_t axis, double angle_rad);
+rov_quat_t rov_quat_from_euler_zyx(double roll_rad, double pitch_rad, double yaw_rad);
 rov_vec3_t rov_quat_rotate_vec3(rov_quat_t q, rov_vec3_t v_body);
 rov_vec3_t rov_quat_inv_rotate_vec3(rov_quat_t q, rov_vec3_t v_world);
 rov_mat3_t rov_quat_to_mat3(rov_quat_t q);

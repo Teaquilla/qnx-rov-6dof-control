@@ -140,9 +140,9 @@ sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_b --rate-hz 200 --st
 ```
 
 Compare the printed `pos_rmse`, `att_rmse`, and `E` against `./build/host_sim` from Step 1:
-- **S1:** `pos_rmse = 0.60077690 m`, `E = 322.8866` — delta **`0.00000000`**
-- **Demo A:** `pos_rmse = 0.69476796 m`, `E = 1738.3658` — delta **`0.00000000`**
-- **Demo B:** `pos_rmse = 0.69649328 m`, `E = 366.5482` — delta **`0.00000000`**
+- **S1:** `pos_rmse = 0.60077690 m`, `att_rmse = 0.00000000 rad`, `E = 322.8866` — delta **`0.00000000`**
+- **Demo A (6-DoF `10°, -8°, 35°` + current pulse):** `pos_rmse = 0.70101173 m`, `att_rmse = 0.10951072 rad`, `E = 988.8665` — delta **`0.00000000`**
+- **Demo B (6-DoF `10°, -8°, 35°` + T0 fault @4s):** `pos_rmse = 0.69567489 m`, `att_rmse = 0.10529148 rad`, `E = 449.6436` — delta **`0.00000000`**
 
 This proves our QNX IPC decomposition preserves bit-identical numerical behavior.
 
@@ -164,8 +164,8 @@ sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_a --rate-hz 200 --st
 
 | Configuration (`200 Hz`, `N=3000`, `20` stressors) | Deadline Misses | 3-Hop IPC RTT (`p50`) | 3-Hop IPC RTT (`max`) |
 | :--- | :---: | :---: | :---: |
-| Default priority (`--prio 0`) | **3000 / 3000 (100%)** | `52,025.30 µs` | `87,946.86 µs` |
-| `SCHED_FIFO` (`--prio 20`) | **0 / 3000 (0%)** | `21.55 µs` | `423.87 µs` |
+| Default priority (`--prio 0`) | **3000 / 3000 (100%)** | `52,034.21 µs` | `87,945.12 µs` |
+| `SCHED_FIFO` (`--prio 20`) | **0 / 3000 (0%)** | `16.01 µs` | `180.93 µs` |
 
 Notice how QNX's `SCHED_FIFO` preemption + priority inheritance across `MsgSend` keeps all 3 IPC hops well inside the 5,000 µs control period even under heavy background contention.
 
@@ -175,22 +175,25 @@ Notice how QNX's `SCHED_FIFO` preemption + priority inheritance across `MsgSend`
 
 In a monolithic control process, a fatal fault inside an estimator brings down the entire robot. In QNX's microkernel design, `dob_node` runs in an isolated address space.
 
-Run Demo C, where `supervisor` sends `SIGKILL` to `dob_node` at `t = 3.0 s` right during an ocean-current pulse:
+Run Demo C, where `supervisor` monitors all three worker PIDs with `waitpid(-1, &status, WNOHANG)` and sends `SIGKILL` to the chosen target (`--kill-target dob|ctrl|alloc`) at `t = 3.0 s` right during an ocean-current pulse:
 
 ```bash
-sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_c --rate-hz 200 --steps 2400 --prio 20 --fault-test --kill-delay-ms 3000
+sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_c --rate-hz 200 --steps 2400 --prio 20 --fault-test --kill-delay-ms 3000 --kill-target dob
+sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_c --rate-hz 200 --steps 2400 --prio 20 --fault-test --kill-delay-ms 3000 --kill-target alloc
+sudo /tmp/rov/supervisor --bin-dir /tmp/rov --scenario demo_c --rate-hz 200 --steps 2400 --prio 20 --fault-test --kill-delay-ms 3000 --kill-target ctrl
 ```
 
 **What happens step-by-step:**
-1. At `t = 3.0 s`, `supervisor` sends `SIGKILL` to `dob_node`.
-2. `plant_sim`'s `MsgSend()` immediately returns an error (`ESRCH` / `EBADF`). Rather than crashing or blocking, `plant_sim` closes the stale connection, switches to a **safe zero-feedforward fallback** (`f_ext_hat = 0`), and keeps closing the 200 Hz loop with `ctrl_node` and `alloc_node`.
-3. `supervisor` detects child termination via `waitpid()`, respawns `dob_node` via `posix_spawn()`, and waits for `ROV_MSG_PING` readiness.
-4. `plant_sim` automatically re-opens `"rov_dob"` via `name_open()` and resumes disturbance rejection.
+1. At `t = 3.0 s`, `supervisor` sends `SIGKILL` to the selected worker (`dob_node`, `alloc_node`, or `ctrl_node`).
+2. `plant_sim`'s `MsgSend()` immediately returns an error (`ESRCH` / `EBADF`). Rather than crashing or blocking, `plant_sim` closes the stale connection, switches to a **safe fallback** (`f_ext_hat = 0` for `dob`, zero wrench for `ctrl`, zero thrust for `alloc`), and keeps closing the 200 Hz loop.
+3. `supervisor` detects child termination via `waitpid(-1, &status, WNOHANG)`, respawns the node via `posix_spawn()` at the same `SCHED_FIFO` priority, and waits for `ROV_MSG_PING` readiness.
+4. `plant_sim` automatically re-opens the service via `name_open()` and resumes closed-loop operation.
 
 **Observed result (QNX 8.0 QEMU, *emulated*):**
-- `plant_sim`, `ctrl_node`, `alloc_node`: **zero crashes**, **`0 / 2400` deadline misses**
-- `dob_fallback_ticks = 1`, `dob_reconnects = 1`
-- `kill_to_ready_ms = 4.641 ms` (`respawn_to_ready_ms = 3.670 ms`)
+- Surviving processes: **zero crashes**, **`0 / 2400` deadline misses** across all three kill targets
+- `dob_node`: `dob_fallback_ticks = 5`, `dob_reconnects = 1`, `kill_to_ready_ms = 7.017 ms` (`respawn_to_ready_ms = 3.848 ms`)
+- `alloc_node`: `alloc_fallback_ticks = 4`, `alloc_reconnects = 1`, `kill_to_ready_ms = 6.909 ms` (`respawn_to_ready_ms = 3.932 ms`)
+- `ctrl_node`: `ctrl_fallback_ticks = 4`, `ctrl_reconnects = 1`, `kill_to_ready_ms = 7.328 ms` (`respawn_to_ready_ms = 4.245 ms`)
 
 ---
 
@@ -214,4 +217,4 @@ This pulls all CSV logs back into `build/qnx_bench/` and regenerates the two sum
 - **Missing QNX extensions at compile time:** Always pass `-D_QNX_SOURCE` when combining strict `-std=c11` with QNX headers (`<sys/neutrino.h>`, `<sys/dispatch.h>`, `<sys/syspage.h>`).
 - **`name_open()` failing or server exiting unexpectedly:** Ensure your custom message types are strictly `> _IO_MAX` (`0x1FF`), and handle `rcvid == 0` (kernel pulses such as `_PULSE_CODE_DISCONNECT`) without calling `MsgReply()` on a pulse.
 - **`SCHED_FIFO` permission denied:** Run `supervisor` with `sudo` on the QNX Quick Start image so real-time priority promotion (`PROCMGR_AID_PRIORITY`) is permitted.
-- **High wakeup jitter at 1000 Hz on QEMU:** On virtualized QEMU, we observed emulated `wake_jitter_us` jumping to `p50 = 3,986 µs` at `1000 Hz` due to virtual timer coalescing even though 3-hop IPC RTT stayed at `p50 = 12.79 µs`. Always distinguish emulated timing from bare-metal QNX hardware measurements.
+- **High wakeup jitter at 1000 Hz on QEMU:** On virtualized QEMU under 20-CPU stress, we observed emulated `wake_jitter_us` reaching `p99 = 1,978.87 µs` (`max = 2,053.85 µs`) at `1000 Hz` due to virtual timer coalescing even though 3-hop IPC RTT stayed at `p50 = 10.67 µs`. Always distinguish emulated timing from bare-metal QNX hardware measurements.

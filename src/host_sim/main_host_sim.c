@@ -27,6 +27,7 @@ static sim_metrics_t run_episode(bool use_qp,
                                  bool inject_current,
                                  bool inject_fault,
                                  rov_vec3_t target_pos,
+                                 rov_quat_t target_quat,
                                  double duration_s,
                                  double dt,
                                  const char *traj_csv) {
@@ -55,7 +56,7 @@ static sim_metrics_t run_episode(bool use_qp,
     rov_setpoint_t sp;
     sp.pos_world = target_pos;
     sp.vel_world = rov_vec3_zero();
-    sp.quat_des = rov_quat_identity();
+    sp.quat_des = rov_quat_normalize(target_quat);
     sp.omega_body = rov_vec3_zero();
 
     const int steps = (int)(duration_s / dt);
@@ -77,8 +78,13 @@ static sim_metrics_t run_episode(bool use_qp,
 
         if (inject_current && t >= 2.0 && t <= 7.0) {
             env.current_vel_world = rov_vec3_make(0.35, 0.85, -0.20);
+            env.ext_torque_body = rov_vec3_make(0.25, -0.20, 0.30);
+        } else if (inject_fault) {
+            env.current_vel_world = rov_vec3_make(0.25, 0.30, -0.05);
+            env.ext_torque_body = rov_vec3_zero();
         } else {
             env.current_vel_world = rov_vec3_zero();
+            env.ext_torque_body = rov_vec3_zero();
         }
 
         uint8_t fault_mask = (inject_fault && t >= 4.0) ? (uint8_t)(1U << 0) : 0U;
@@ -183,19 +189,21 @@ int main(int argc, char **argv) {
     bool dump_traj = (argc > 1 && strcmp(argv[1], "--traj") == 0);
     const double dt = 0.005;
     const double T = 12.0;
+    const double deg2rad = 3.14159265358979323846 / 180.0;
+    const rov_quat_t demo_quat = rov_quat_from_euler_zyx(10.0 * deg2rad, -8.0 * deg2rad, 35.0 * deg2rad);
 
     printf("=== Host Closed-Loop Baseline Preview (12s, dt=5ms) ===\n");
 
     sim_metrics_t s1 = run_episode(true, true, false, false,
-                                   rov_vec3_make(2.0, 0.0, 0.0), T, dt, NULL);
+                                   rov_vec3_make(2.0, 0.0, 0.0), rov_quat_identity(), T, dt, NULL);
     printf("[S1 preview] Step setpoint (no dist): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, overshoot=%.2f%%, settle=%.2f s, max_iter=%u\n",
            s1.pos_rmse_m, s1.att_rmse_rad, s1.energy_u2, s1.overshoot_pct, s1.settling_time_s, s1.max_qp_iter);
 
     sim_metrics_t s2_naive = run_episode(false, false, true, false,
-                                         rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                         rov_vec3_make(2.0, 1.0, 0.5), demo_quat, T, dt,
                                          dump_traj ? "build/traj_demo_a_naive.csv" : NULL);
     sim_metrics_t s2_qp = run_episode(true, true, true, false,
-                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                      rov_vec3_make(2.0, 1.0, 0.5), demo_quat, T, dt,
                                       dump_traj ? "build/traj_demo_a_qp.csv" : NULL);
     printf("[Demo A preview] Current pulse - Naive+NoDOB: pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
            s2_naive.pos_rmse_m, s2_naive.att_rmse_rad, s2_naive.energy_u2);
@@ -203,10 +211,10 @@ int main(int argc, char **argv) {
            s2_qp.pos_rmse_m, s2_qp.att_rmse_rad, s2_qp.energy_u2, s2_qp.max_qp_iter);
 
     sim_metrics_t s4_nofault = run_episode(false, true, false, true,
-                                           rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                           rov_vec3_make(2.0, 1.0, 0.5), demo_quat, T, dt,
                                            dump_traj ? "build/traj_demo_b_naive.csv" : NULL);
     sim_metrics_t s4_qp = run_episode(true, true, false, true,
-                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                      rov_vec3_make(2.0, 1.0, 0.5), demo_quat, T, dt,
                                       dump_traj ? "build/traj_demo_b_qp.csv" : NULL);
     printf("[Demo B preview] T0 fault @4s - Naive (unaware): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
            s4_nofault.pos_rmse_m, s4_nofault.att_rmse_rad, s4_nofault.energy_u2);

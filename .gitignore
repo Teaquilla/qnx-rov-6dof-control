@@ -28,4 +28,6 @@ Thumbs.db
 # Local QNX installer / SDK directories (never track proprietary binaries/licenses)
 QNX Software Center/
 qnx800/
+graphify-out/
+
 
