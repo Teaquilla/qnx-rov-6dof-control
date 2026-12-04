@@ -23,3 +23,8 @@ artifacts/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local QNX installer / SDK directories (never track proprietary binaries/licenses)
+QNX Software Center/
+qnx800/
+

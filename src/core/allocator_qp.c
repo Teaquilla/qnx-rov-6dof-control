@@ -11,9 +11,9 @@ void rov_allocator_qp_config_default(rov_allocator_qp_config_t *cfg) {
     cfg->axis_weights[0] = 1.0;
     cfg->axis_weights[1] = 1.0;
     cfg->axis_weights[2] = 1.0;
-    cfg->axis_weights[3] = 2.0; /* Prioritize roll/pitch/yaw attitude authority */
-    cfg->axis_weights[4] = 2.0;
-    cfg->axis_weights[5] = 1.5;
+    cfg->axis_weights[3] = 12.0; /* Scale by ~1/L and prioritize roll/pitch/yaw under saturation */
+    cfg->axis_weights[4] = 12.0;
+    cfg->axis_weights[5] = 10.0;
     cfg->reg_lambda = 1e-9;
     cfg->max_iterations = ROV_QP_DEFAULT_MAX_ITER;
     cfg->tol = 1e-10;
