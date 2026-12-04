@@ -1,6 +1,6 @@
 # Codelab: Building a Deterministic 6-DoF Multi-Process Robot Controller on QNX 8.0
 
-> **Target Track & Bonus:** QNX Global Hackathon 2026 — *Robotics and Medical* & *Best Codelab or Tutorial*
+> **Event & Track:** QNX Global Hackathon 2026 — *Robotics and Medical*
 > **Estimated Time:** 45–60 minutes
 > **Target Environment:** QNX SDP 8.0 (*QNX Everywhere* non-commercial license) + QNX 8.0 QEMU x86_64 Quick Start image + Linux/WSL2 host toolchain
 

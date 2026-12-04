@@ -4,9 +4,9 @@
 - **Event:** QNX Global Hackathon 2026 (Devpost)
 - **Submission Deadline:** December 15, 2026
 - **Primary Track:** Robotics and Medical
-- **Bonus Prize Targets:**
-  - *Best Use of QNX-specific Technologies* (Microkernel IPC, real-time priority scheduling, process-level fault isolation & live recovery, deterministic timing via `ClockCycles()`)
-  - *Best Codelab or Tutorial* (Optional companion build & step-by-step guide)
+- **Key Technical Focus:**
+  - Native QNX 8.0 microkernel IPC, real-time priority scheduling (`SCHED_FIFO`), process-level fault isolation & live recovery, and `ClockCycles()` instrumentation
+  - Reproducible developer Codelab (`docs/CODELAB.md`) covering build, cross-compile, and verification on QNX 8.0
 - **Target Platform:** QNX Software Development Platform (SDP) 8.0 (*QNX Everywhere*), running on **QEMU** (`x86_64` / `aarch64`). No real hardware is available, so timing results are emulated (see `docs/VERIFICATION.md`).
 
 ## 2. Problem Statement

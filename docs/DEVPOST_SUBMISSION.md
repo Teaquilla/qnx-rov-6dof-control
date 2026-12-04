@@ -1,6 +1,6 @@
 # Devpost Submission Copy & 3-Minute Demo Video Script
 
-> Ready-to-paste text for **QNX Global Hackathon 2026** (Track: *Robotics and Medical* · Bonus Targets: *Best Use of QNX-Specific Technologies* & *Best Codelab or Tutorial*).
+> Submission copy & demo video script for **QNX Global Hackathon 2026** (*Robotics and Medical Track*).
 
 ---
 

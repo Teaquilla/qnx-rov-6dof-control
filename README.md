@@ -1,6 +1,6 @@
 # Deterministic 6-DoF ROV Control & Fault-Tolerant QP Allocator on QNX 8.0
 
-**QNX Global Hackathon 2026** — *Robotics and Medical Track* · Target Bonus: *Best Use of QNX-Specific Technologies*
+**QNX Global Hackathon 2026** — *Robotics and Medical Track*
 
 A zero-heap-allocation **C11** 6-DoF underwater ROV flight-control stack (8-thruster vectored frame) decomposed into isolated **QNX 8.0** microkernel processes communicating over native `MsgSend` / `MsgReceive` / `MsgReply` IPC, validated on **QNX 8.0 Quick Start (QEMU x86_64)**, Host, and Google Colab.
 
