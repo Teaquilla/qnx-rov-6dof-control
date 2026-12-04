@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct {
     double pos_rmse_m;
@@ -27,7 +28,12 @@ static sim_metrics_t run_episode(bool use_qp,
                                  bool inject_fault,
                                  rov_vec3_t target_pos,
                                  double duration_s,
-                                 double dt) {
+                                 double dt,
+                                 const char *traj_csv) {
+    FILE *tfp = traj_csv ? fopen(traj_csv, "w") : NULL;
+    if (tfp) {
+        fprintf(tfp, "t,px,py,pz,att_err,u0,u1,u2,u3,u4,u5,u6,u7,fhat_x,fhat_y,fhat_z\n");
+    }
     rov_model_params_t model;
     rov_allocator_qp_config_t qp_cfg;
     rov_dob_config_t dob_cfg;
@@ -124,6 +130,18 @@ static sim_metrics_t run_episode(bool use_qp,
         double pe = rov_vec3_norm(pos_err);
         double ae = rov_vec3_norm(att_err);
 
+        if (tfp && (k % 4 == 0)) {
+            double u_log[ROV_NUM_THRUSTERS];
+            for (size_t i = 0; i < ROV_NUM_THRUSTERS; ++i) {
+                u_log[i] = ((fault_mask & (uint8_t)(1U << i)) != 0U) ? 0.0 : u_cmd[i];
+            }
+            fprintf(tfp, "%.4f,%.5f,%.5f,%.5f,%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n",
+                    t, plant.pos_world.x, plant.pos_world.y, plant.pos_world.z, ae,
+                    u_log[0], u_log[1], u_log[2], u_log[3],
+                    u_log[4], u_log[5], u_log[6], u_log[7],
+                    f_hat.x, f_hat.y, f_hat.z);
+        }
+
         pos_err_sq_sum += pe * pe;
         att_err_sq_sum += ae * ae;
 
@@ -145,6 +163,9 @@ static sim_metrics_t run_episode(bool use_qp,
     }
 
     sim_metrics_t m;
+    if (tfp) {
+        fclose(tfp);
+    }
     m.pos_rmse_m = sqrt(pos_err_sq_sum / (double)steps);
     m.att_rmse_rad = sqrt(att_err_sq_sum / (double)steps);
     m.overshoot_pct = (target_pos.x > 1e-6)
@@ -158,30 +179,35 @@ static sim_metrics_t run_episode(bool use_qp,
     return m;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    bool dump_traj = (argc > 1 && strcmp(argv[1], "--traj") == 0);
     const double dt = 0.005;
     const double T = 12.0;
 
     printf("=== Host Closed-Loop Baseline Preview (12s, dt=5ms) ===\n");
 
     sim_metrics_t s1 = run_episode(true, true, false, false,
-                                   rov_vec3_make(2.0, 0.0, 0.0), T, dt);
+                                   rov_vec3_make(2.0, 0.0, 0.0), T, dt, NULL);
     printf("[S1 preview] Step setpoint (no dist): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, overshoot=%.2f%%, settle=%.2f s, max_iter=%u\n",
            s1.pos_rmse_m, s1.att_rmse_rad, s1.energy_u2, s1.overshoot_pct, s1.settling_time_s, s1.max_qp_iter);
 
     sim_metrics_t s2_naive = run_episode(false, false, true, false,
-                                         rov_vec3_make(2.0, 1.0, 0.5), T, dt);
+                                         rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                         dump_traj ? "build/traj_demo_a_naive.csv" : NULL);
     sim_metrics_t s2_qp = run_episode(true, true, true, false,
-                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt);
+                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                      dump_traj ? "build/traj_demo_a_qp.csv" : NULL);
     printf("[Demo A preview] Current pulse - Naive+NoDOB: pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
            s2_naive.pos_rmse_m, s2_naive.att_rmse_rad, s2_naive.energy_u2);
     printf("[Demo A preview] Current pulse - QP+DOB:      pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, max_iter=%u\n",
            s2_qp.pos_rmse_m, s2_qp.att_rmse_rad, s2_qp.energy_u2, s2_qp.max_qp_iter);
 
     sim_metrics_t s4_nofault = run_episode(false, true, false, true,
-                                           rov_vec3_make(2.0, 1.0, 0.5), T, dt);
+                                           rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                           dump_traj ? "build/traj_demo_b_naive.csv" : NULL);
     sim_metrics_t s4_qp = run_episode(true, true, false, true,
-                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt);
+                                      rov_vec3_make(2.0, 1.0, 0.5), T, dt,
+                                      dump_traj ? "build/traj_demo_b_qp.csv" : NULL);
     printf("[Demo B preview] T0 fault @4s - Naive (unaware): pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f\n",
            s4_nofault.pos_rmse_m, s4_nofault.att_rmse_rad, s4_nofault.energy_u2);
     printf("[Demo B preview] T0 fault @4s - QP (reconfig):   pos_rmse=%.8f m, att_rmse=%.8f rad, E=%.4f, max_iter=%u\n",

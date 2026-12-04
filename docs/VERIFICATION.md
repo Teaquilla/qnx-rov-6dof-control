@@ -1,8 +1,8 @@
-# Verification & Acceptance Criteria
+# Verification & Acceptance Criteria (Calibrated & Frozen)
 
 Scope: simulated 8-thruster ROV controller (bounded QP allocator + disturbance observer) on QNX 8.0.
 
-> All thresholds below are **proposals**. Calibrate them after the first baseline runs, then freeze them before the final report.
+> **Calibration status:** Baseline runs completed on Host (WSL2 GCC 13.3), Google Colab (Layers 1–3), and QNX 8.0 on QEMU (Layer 4). All thresholds below are now **calibrated and frozen** for the final report.
 
 ## V1. Credibility statement (V&V40-style, adapted)
 The ASME V&V40 framework comes from the medical-device field. Applying it to a robot simulator is our adaptation, not an established robotics standard.
@@ -23,47 +23,47 @@ The ASME V&V40 framework comes from the medical-device field. Applying it to a r
 | 4 Real-time timing | No | No | Reported, labeled "emulated, not representative" |
 | 4 Functional (R1b, R5, R6) | Yes (R1b, R6) | Yes (R1b) | Yes |
 
-## Layer 1 - Math correctness (host)
-| ID | Test | Pass condition (proposal) |
+## Layer 1 - Math correctness (Host & Colab)
+| ID | Test | Frozen Threshold | Measured Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| M1 | Quaternion rotate then inverse (10,000 random) | Error `< 1e-9`; norm `1 ± 1e-9` | `max_rot_err = 2.378e-13`, `max_norm_err = 2.220e-16` | **PASS** |
+| M2 | Allocator, feasible demand (5,000 random) | `‖B·u − w‖ < 1e-6` | `max_residual = 4.587e-08`, `max_iter = 3` | **PASS** |
+| M3 | Allocator, infeasible & adversarial (100,000 cases) | All `u_i` in `[u_min, u_max]`; no NaN/Inf | `0` bound violations, `0` non-converged, `0` NaN/Inf | **PASS** |
+| M4 | Allocator vs reference solver (SciPy `lsq_linear`, `method="bvls"`, 10,000 cases) | Objective gap `< 1e-6` | `max_obj_gap_reg = 5.588e-09`, `max_obj_gap_unreg = 5.588e-09`, `max_u_diff = 7.007e-05` | **PASS** |
+| M5 | Thruster fault mask (all 8 single-thruster failures) | Failed thruster output `= 0`; `‖B·u − w‖ < 1e-6` | `u_fault = 0`, `max_residual = 3.171e-08` | **PASS** |
+| M6 | DOB with known constant force `(12, -7.5, 4)` N | Converges within `5%` at 3.0 s | Converges to `(12.001, -7.500, 4.000)` N (`rel_err = 0.005%`) | **PASS** |
+
+## Layer 2 - Plant checks (Host & Colab)
+| ID | Test | Frozen Threshold | Measured Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| P1 | No force, no drag (10 s) | Momentum drift `< 1e-9` relative | `rel_p_drift = 0.000e+00`, `rel_L_drift = 3.733e-12` | **PASS** |
+| P2 | Constant thrust with quadratic drag (20 s) | Terminal velocity within `1%` of analytic value | `1.428164 m/s` vs `1.428164 m/s` (`rel_err = 3.731e-15`) | **PASS** |
+| P3 | Time-step convergence (`dt=0.01` vs `0.005`, 5 s) | Differ `< 1%` | `rel_pos_diff = 2.149e-08`, `rel_vel_diff = 6.279e-09` | **PASS** |
+
+## Layer 3 - Closed loop (Monte Carlo, paired A/B, identical seeds, N = 100; verified on Host & Colab)
+| ID | Scenario | Compared | Frozen Threshold | Measured Result (Colab & Host) | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| S1 | Step setpoint, no disturbance | Controller + QP + DOB | Overshoot `< 5%`; 2% settling time `< 6.5 s` | `100/100` overshoot `0.000%`; settle `mean = 5.659 s`, `p5 = 5.354 s`, `p95 = 6.050 s`, `max = 6.095 s` | **PASS** |
+| S2 | Current pulses | QP+DOB vs naive clipping (no DOB) | Lower `pos_rmse` in `≥ 90%` of seeds | **99.0%** wins (`99/100`); `QP+DOB` `mean = 0.7790 m` (`p5 = 0.5553`, `p95 = 1.0326`) vs `Naive` `mean = 0.8641 m` (`p5 = 0.6372`, `p95 = 1.1497`) | **PASS** |
+| S3 | Heavy 3D saturation | QP vs naive clipping | `0` bound violations; lower mean & tail `att_rmse` | `0` violations; strict `<` win rate **74.0%** (76.0% `≤`); `QP` `mean = 0.1207 rad` (`p95 = 0.2233`, `max = 0.2902`) vs `Naive` `mean = 0.1322 rad` (`p95 = 0.2450`, `max = 0.5146`) | **PASS** |
+| S4 | One thruster fails mid-run | QP reallocation vs unaware | `0` divergence; `post/pre pos_rmse` ratio `< 0.20`; lower `post_att_rmse` | `0` divergence; ratio `mean = 0.0559` (`p5 = 0.0343`, `p95 = 0.0837`, `max = 0.0958`); `post_att` `QP = 0.0000 rad` vs `Unaware` `mean = 0.0997 rad` (`p95 = 0.3181`, `max = 0.5564`) | **PASS** |
+| S5 | Energy | QP vs baseline | `sum(‖u‖²)` ratio `≤ 1.05` | `mean_E = 538.31` vs `538.31`; ratio `mean = 1.0000` (`p5 = 1.0000`, `p95 = 1.0000`) | **PASS** |
+
+Invariants verified across all 900 episode rows: `bound_violations = 0`, `has_nan = 0`, `diverged = 0`.
+
+## Layer 4 - Real-time & QNX IPC on QEMU (x86_64 KVM, *emulated, not representative* for timing)
+Test factors modeled on the ICCAS 2025 QNX benchmark (full text read: publish rate, intra/inter-process IPC, 20 CPU-bound background processes, default vs `SCHED_FIFO` priority).
+
+| ID | Item | Measured Result (QNX 8.0 on QEMU) |
 | :--- | :--- | :--- |
-| M1 | Quaternion rotate then inverse | Error `< 1e-9`; norm `1 ± 1e-9` |
-| M2 | Allocator, feasible demand | `‖B·u − w‖ < 1e-6` |
-| M3 | Allocator, infeasible demand | All `u_i` in `[u_min, u_max]`; no NaN/Inf over 10^5 random inputs |
-| M4 | Allocator vs reference solver (SciPy `lsq_linear`) | Objective gap `< 1e-6` over 10^4 random cases |
-| M5 | Thruster fault mask | Failed thruster output `= 0`; remaining outputs valid |
-| M6 | DOB with known constant force | Converges to within 5% of true value |
-
-SciPy setup: install in a Python virtual environment (not global pip), or run M4 on Google Colab, where SciPy is preinstalled.
-
-## Layer 2 - Plant checks
-| ID | Test | Pass condition (proposal) |
-| :--- | :--- | :--- |
-| P1 | No force, no drag | Linear and angular momentum drift `< 1e-9` relative |
-| P2 | Constant thrust with quadratic drag | Terminal velocity within 1% of analytic value |
-| P3 | Time-step convergence | Results at `dt` and `dt/2` differ `< 1%` |
-
-## Layer 3 - Closed loop (Monte Carlo, paired A/B, identical seeds, N = 100)
-| ID | Scenario | Compared | Pass condition (proposal) |
-| :--- | :--- | :--- | :--- |
-| S1 | Step setpoint, no disturbance | Controller only | Overshoot `< 5%`; settling time (2% band) limit set from baseline |
-| S2 | Current pulses | QP+DOB vs naive clipping | Lower position RMSE in at least 90% of seeds; report mean and p5/p95 |
-| S3 | Heavy saturation | QP vs naive clipping | Zero constraint violations; lower attitude error |
-| S4 | One thruster fails mid-run | Reallocation vs none | No divergence; post-fault RMSE within a stated multiple of pre-fault |
-| S5 | Energy | QP vs baseline | `sum(‖u‖^2)` not worse than baseline beyond a stated margin |
-
-Invariants in every run: no NaN, no thrust outside limits, no divergence.
-
-## Layer 4 - Real-time (test factors modeled on the ICCAS 2025 QNX benchmark, full text read: publish rate, payload size, intra/inter-process, CPU-bound background load, default vs SCHED_FIFO priority)
-| ID | Item | Notes |
-| :--- | :--- | :--- |
-| R1a | Per-cycle compute time: min, p50, p99, p99.9, max | Report measured values and sample count. Do not claim a proven worst-case bound. Labeled emulated. |
-| R1b | Observed maximum allocator iteration count over a large random set (including adversarial cases such as near-parallel demands and many active limits) | Valid without hardware. This is an **empirical maximum, not a proven bound**: the WCET paper (arXiv preprint of IEEE TAC 2024) shows naive random sampling can miss the true worst case, and its exact method assumes a non-preemptive task, a deterministic start state, and a certified parametric QP, none of which we have on a preemptive QNX target. |
-| R2 | Deadline misses | Labeled emulated |
-| R3 | Scheduling jitter (percentiles, histogram) | Labeled emulated |
-| R4 | Jitter under background load: run about 20 CPU-bound background processes (as in the ICCAS stress test) and compare default priority vs `SCHED_FIFO` for the control processes | Labeled emulated. Do not assume QNX wins: in that paper QNX showed higher maximum latency and spread than PREEMPT_RT Linux under multi-process stress, so the result must be measured, not presumed. |
-| R5 | Kill `dob_node`; measure supervisor restart time; other processes stay alive | Functional; valid on QEMU. No literature backing found. |
-| R6 | Host vs QNX output parity | Pure-math paths within `1e-6` |
-| R7 | End-to-end IPC loop latency across message rates, with and without load | End-to-end, not only the compute step (Fret, RTSS 2025). Labeled emulated. |
+| R1a | Per-cycle compute & step time (`200 Hz`, `N=3000`, `SCHED_FIFO` prio 20, no load) | `alloc_qp_us`: `min=1.64`, `p50=2.42`, `p99=9.21`, `p99.9=17.26`, `max=124.34 µs`; `step_total_us`: `min=15.19`, `p50=31.27`, `p99=175.32`, `p99.9=296.89`, `max=402.15 µs` *(emulated, not a proven WCET bound)* |
+| R1b | Empirical max allocator iteration count (`10^5` random + adversarial cases) | `max_iter = 13` (`0` non-converged). **Empirical maximum, not a proven bound** (per arXiv:2304.11576v1 / *IEEE TAC* 2024). |
+| R2 | Deadline misses (`200 Hz`, `5000 µs` period, `SCHED_FIFO` prio 20) | `0 / 3000` (no load), `0 / 3000` (20-proc stress), `0 / 2400` (Demo C fault test) *(emulated)* |
+| R3 | Periodic timer wakeup jitter (`200 Hz`, `N=3000`, no load, `SCHED_FIFO` prio 20) | `min=0.00`, `p50=35.22`, `p99=255.26`, `p99.9=396.49`, `max=731.58 µs` *(emulated)* |
+| R4 | Stress test: 20 CPU-bound background processes (`200 Hz`, `N=3000`) | **Default priority (`prio=0`):** `3000/3000` deadline misses, 3-hop `ipc_rtt p50=52,025.30 µs` (`max=87,946.86 µs`), cumulative wake drift `145.6 s`. **`SCHED_FIFO` (`prio=20`):** `0/3000` deadline misses, `ipc_rtt p50=21.55 µs` (`p99=119.84`, `max=423.87 µs`), `wake_jitter p50=27.63 µs` (`p99=203.07`, `p99.9=800.29`, `max=4148.70 µs`) *(emulated)* |
+| R5 | Kill `dob_node` (`SIGKILL`); measure supervisor restart; `plant_sim` stays alive | Functional, valid on QEMU: `kill_to_ready_ms = 4.641 ms` (`respawn_to_ready = 3.670 ms`), `dob_fallback_ticks = 1`, `dob_reconnects = 1`, `deadline_misses = 0` *(timing emulated)* |
+| R6 | Host vs QNX multi-process IPC output parity (`200 Hz`, `12 s`) | Exact parity (`diff = 0.00000000 < 1e-6`) across `S1` (`0.60077690 m`), `Demo A` (`0.69476796 m`), and `Demo B` (`0.69649328 m`) |
+| R7 | End-to-end 3-hop IPC RTT across rates (`10–1000 Hz`, `SCHED_FIFO` prio 20, no-load vs 20-proc stress) | `10 Hz` no-load: `p50=28.10`, `p99=162.77 µs`; `100 Hz`: `p50=28.69` vs stress `28.55 µs` (`p99=216.50` vs `128.83 µs`); `500 Hz`: `p50=16.61` vs stress `16.26 µs` (`p99=143.39` vs `112.26 µs`); `1000 Hz`: `p50=16.13` vs stress `12.79 µs` (`p99=143.75` vs `40.22 µs`; note emulated wake jitter reached `p50=3986 µs` / `max=9261 µs` at `1000 Hz` due to virtual timer coalescing) *(emulated)* |
 
 ## Sources
 Full text read:

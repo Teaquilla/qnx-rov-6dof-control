@@ -16,6 +16,7 @@ __pycache__/
 # Simulation / telemetry outputs
 *.csv
 *.png
+!docs/figures/*.png
 *.log
 artifacts/
 
