@@ -47,6 +47,7 @@ A zero-heap-allocation **C11** 6-DoF underwater ROV flight-control stack (8-thru
 
 ## Repository Layout
 - [`PRD.md`](PRD.md) — Product requirements, architecture, and milestones.
+- [`docs/CODELAB.md`](docs/CODELAB.md) — Step-by-step developer Codelab for building, cross-compiling, and testing this stack on QNX 8.0.
 - [`docs/VERIFICATION.md`](docs/VERIFICATION.md) — Calibrated & frozen V&V40-adapted verification criteria (`M1–M6`, `P1–P3`, `S1–S5`, `R1a–R7`).
 - [`include/`](include/) — C11 headers (`math_6dof.h`, `rov_model.h`, `allocator_qp.h`, `dob.h`, `controller_6dof.h`, `plant_rov.h`, `ipc_protocol.h`).
 - [`src/core/`](src/core/) — Portable zero-heap C11 core shared identically across Host, Colab, and QNX 8.0.
