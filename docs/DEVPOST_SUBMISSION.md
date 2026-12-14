@@ -6,11 +6,11 @@
 
 ## Part 1 — Devpost Submission Fields
 
-### Project Title
-**Deterministic 6-DoF ROV Flight Control & Fault-Tolerant QP Allocator on QNX 8.0**
+### Project Title (<= 60 chars)
+**Deterministic 6-DoF ROV Control & QP Allocator on QNX 8.0**
 
 ### Tagline (<= 100 chars)
-Zero-heap C11 6-DoF ROV controller split into 5 QNX 8.0 microkernel processes with live fault recovery.
+Zero-heap C11 6-DoF ROV control across 5 QNX 8.0 microkernel processes with live fault recovery.
 
 ### Built With (Tags)
 `qnx`, `qnx-8.0`, `c`, `c11`, `rtos`, `robotics`, `ipc`, `quadratic-programming`, `qemu`, `python`, `matplotlib`, `google-colab`
