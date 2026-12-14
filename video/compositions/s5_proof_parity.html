@@ -1,0 +1,628 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: s5_proof_parity · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    .s5-b9-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      height: 100%;
+    }
+    .s5-grid2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      flex: 1;
+      min-height: 0;
+    }
+    .s5-pwell {
+      background: var(--color-paper-2);
+      padding: var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      min-height: 0;
+    }
+    .s5-phead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+    .s5-pk {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s5-pv {
+      font-size: var(--type-stat);
+      color: var(--color-accent);
+    }
+    .s5-psvg {
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Beat 10: Monumental editorial proof columns separated by 1px vertical hairline */
+    .s5-b10-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-2xl);
+      align-items: stretch;
+      padding-top: var(--space-lg);
+      border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    .s5-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .s5-col-left {
+      padding-right: var(--space-xl);
+      border-right: var(--rule-hair) solid var(--color-rule);
+    }
+    .s5-hk {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-muted);
+    }
+    .s5-giant {
+      font-size: var(--type-fig-md);
+    }
+    .s5-meter-short {
+      width: 144px;
+    }
+    .s5-sub {
+      font-size: var(--type-lead);
+      font-weight: 400;
+      color: var(--color-ink-2);
+      line-height: 1.45;
+    }
+    .s5-r1b {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      font-size: var(--type-body);
+      color: var(--color-ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .s5-r1b-disc {
+      font-size: var(--type-meta);
+      color: var(--color-muted);
+    }
+    .s5-tbl {
+      margin-top: var(--space-sm);
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--type-body);
+    }
+    .s5-tbl th {
+      text-align: left;
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-muted);
+      padding: var(--space-sm) var(--space-xs);
+      border-bottom: var(--rule-hair) solid var(--color-rule-2);
+      white-space: nowrap;
+    }
+    .s5-tbl th:first-child, .s5-tbl td:first-child { padding-left: 0; }
+    .s5-tbl td {
+      padding: var(--space-md) var(--space-xs);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      color: var(--color-ink-2);
+      white-space: nowrap;
+    }
+    .s5-td-k {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s5-td-acc {
+      font-weight: 500;
+      color: var(--color-accent);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s5_proof_parity" data-width="1920" data-height="1080">
+    <div class="scene-surface" data-layout-ignore></div>
+    <div class="progress-rail" data-layout-ignore><div id="s5-prog" class="progress-fill"></div></div>
+
+    <!-- BEAT 09: local 0.00 -> 20.28 -->
+    <div id="s5-beat09" class="beat-layer">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">100 paired Monte Carlo seeds, simulation only</span>
+      </div>
+      <h2 id="s5-b9-h1">Closed-loop proof under currents and thruster failure.</h2>
+      <div class="body">
+        <div class="s5-b9-wrap">
+          <div class="s5-grid2">
+            <div id="s5-pa" class="s5-pwell" data-hold>
+              <div class="s5-phead">
+                <span class="s5-pk">S2 current pulse</span>
+                <span id="s5-win-num" class="fig s5-pv">99 / 100</span>
+              </div>
+              <div class="s5-psvg" data-layout-ignore>
+    <svg viewBox="0 0 780 396" width="100%" height="100%" role="img" aria-label="S2 current pulse position error comparison">
+      <rect x="188.3" y="24" width="285.8" height="316" class="svg-pulse-band"/>
+      <line x1="74" y1="340.0" x2="760" y2="340.0" class="svg-grid"/><text x="62" y="346.0" class="svg-axis" text-anchor="end">0.0 m</text><line x1="74" y1="182.0" x2="760" y2="182.0" class="svg-grid"/><text x="62" y="188.0" class="svg-axis" text-anchor="end">1.2 m</text><line x1="74" y1="24.0" x2="760" y2="24.0" class="svg-grid"/><text x="62" y="30.0" class="svg-axis" text-anchor="end">2.4 m</text><text x="74.0" y="374" class="svg-axis" text-anchor="middle">0 s</text><text x="302.7" y="374" class="svg-axis" text-anchor="middle">4 s</text><text x="531.3" y="374" class="svg-axis" text-anchor="middle">8 s</text><text x="760.0" y="374" class="svg-axis" text-anchor="middle">12 s</text>
+      <text x="331.2" y="52" class="svg-label-muted" text-anchor="middle">Current pulse 2 to 7 s</text>
+      <polyline id="s5-an" points="74.0,38.3 79.7,40.9 85.4,47.3 91.2,56.1 96.9,66.5 102.6,77.9 108.3,89.7 114.0,101.6 119.7,113.4 125.4,124.9 131.2,136.2 136.9,147.0 142.6,157.4 148.3,167.4 154.0,177.1 160.9,188.1 166.6,196.9 172.3,205.2 178.0,213.2 183.8,220.8 189.5,228.1 195.2,235.5 200.9,242.9 206.6,250.2 212.3,257.3 218.1,264.1 223.8,270.5 229.5,276.4 235.2,281.9 240.9,286.8 246.6,291.2 252.4,295.0 258.1,298.2 263.8,300.9 269.5,303.0 275.2,304.5 280.9,305.5 286.7,305.9 292.4,306.0 298.1,305.6 303.8,305.0 309.5,304.1 315.2,303.0 321.0,301.8 326.7,300.5 333.5,298.9 339.3,297.5 345.0,296.1 350.7,294.7 356.4,293.3 362.1,292.0 367.8,290.6 373.6,289.3 379.3,288.1 385.0,286.8 390.7,285.6 396.4,284.5 402.1,283.4 407.9,282.3 413.6,281.3 419.3,280.3 425.0,279.4 430.7,278.5 436.4,277.6 442.2,276.7 447.9,275.9 453.6,275.2 459.3,274.4 465.0,273.7 470.7,273.0 476.5,272.5 482.2,273.1 487.9,274.6 493.6,276.9 499.3,279.6 506.2,283.3 511.9,286.4 517.6,289.6 523.3,292.8 529.0,295.9 534.8,298.8 540.5,301.7 546.2,304.4 551.9,306.9 557.6,309.4 563.3,311.6 569.1,313.8 574.8,315.8 580.5,317.7 586.2,319.4 591.9,321.0 597.6,322.5 603.4,323.9 609.1,325.2 614.8,326.4 620.5,327.5 626.2,328.5 631.9,329.5 637.7,330.4 643.4,331.2 649.1,331.9 654.8,332.6 660.5,333.2 666.2,333.8 672.0,334.3 678.8,334.9 684.5,335.4 690.3,335.7 696.0,336.1 701.7,336.5 707.4,336.8 713.1,337.1 718.8,337.3 724.6,337.5 730.3,337.8 736.0,338.0 741.7,338.1 747.4,338.3 753.1,338.4 758.9,338.6" class="svg-ref-line"/>
+      <polyline id="s5-aq" points="74.0,38.3 79.7,40.9 85.4,47.3 91.2,56.1 96.9,66.5 102.6,77.8 108.3,89.6 114.0,101.6 119.7,113.4 125.4,124.9 131.2,136.1 136.9,146.9 142.6,157.4 148.3,167.4 154.0,177.0 160.9,188.0 166.6,196.8 172.3,205.2 178.0,213.2 183.8,220.8 189.5,228.1 195.2,235.4 200.9,242.6 206.6,249.4 212.3,255.8 218.1,261.7 223.8,267.2 229.5,272.3 235.2,277.1 240.9,281.5 246.6,285.7 252.4,289.6 258.1,293.2 263.8,296.7 269.5,299.9 275.2,303.0 280.9,305.8 286.7,308.5 292.4,311.0 298.1,313.4 303.8,315.6 309.5,317.6 315.2,319.6 321.0,321.4 326.7,323.0 333.5,324.9 339.3,326.3 345.0,327.6 350.7,328.8 356.4,329.9 362.1,330.9 367.8,331.9 373.6,332.8 379.3,333.5 385.0,334.3 390.7,334.9 396.4,335.5 402.1,336.1 407.9,336.6 413.6,337.0 419.3,337.4 425.0,337.8 430.7,338.1 436.4,338.4 442.2,338.7 447.9,338.9 453.6,339.1 459.3,339.3 465.0,339.4 470.7,339.5 476.5,339.6 482.2,338.7 487.9,337.2 493.6,335.5 499.3,334.0 506.2,332.6 511.9,331.7 517.6,331.1 523.3,330.8 529.0,330.6 534.8,330.6 540.5,330.8 546.2,331.1 551.9,331.4 557.6,331.8 563.3,332.2 569.1,332.7 574.8,333.1 580.5,333.6 586.2,334.0 591.9,334.5 597.6,334.9 603.4,335.2 609.1,335.6 614.8,336.0 620.5,336.3 626.2,336.6 631.9,336.9 637.7,337.1 643.4,337.4 649.1,337.6 654.8,337.8 660.5,338.0 666.2,338.2 672.0,338.3 678.8,338.5 684.5,338.6 690.3,338.8 696.0,338.9 701.7,339.0 707.4,339.1 713.1,339.1 718.8,339.2 724.6,339.3 730.3,339.4 736.0,339.4 741.7,339.5 747.4,339.5 753.1,339.6 758.9,339.6" class="svg-main-line" stroke-dasharray="853" stroke-dashoffset="853"/>
+      <g transform="translate(500,70)">
+        <line x1="0" y1="10" x2="32" y2="10" class="svg-main-line"/>
+        <text x="44" y="16" class="svg-label">QP+DOB (0.779 m)</text>
+        <line x1="0" y1="40" x2="32" y2="40" class="svg-ref-line"/>
+        <text x="44" y="46" class="svg-label-muted">Naive (0.864 m)</text>
+      </g>
+    </svg></div>
+            </div>
+            <div id="s5-pb" class="s5-pwell" data-hold>
+              <div class="s5-phead">
+                <span class="s5-pk">S4 thruster T0 loss</span>
+                <span class="fig s5-pv">0.0000 rad</span>
+              </div>
+              <div class="s5-psvg" data-layout-ignore>
+    <svg viewBox="0 0 780 396" width="100%" height="100%" role="img" aria-label="S4 thruster T0 failure attitude error comparison">
+      <line x1="74" y1="340.0" x2="760" y2="340.0" class="svg-grid"/><text x="62" y="346.0" class="svg-axis" text-anchor="end">0.0</text><line x1="74" y1="204.6" x2="760" y2="204.6" class="svg-grid"/><text x="62" y="210.6" class="svg-axis" text-anchor="end">0.3</text><line x1="74" y1="69.1" x2="760" y2="69.1" class="svg-grid"/><text x="62" y="75.1" class="svg-axis" text-anchor="end">0.6</text><text x="74.0" y="374" class="svg-axis" text-anchor="middle">0 s</text><text x="302.7" y="374" class="svg-label" text-anchor="middle">4 s</text><text x="531.3" y="374" class="svg-axis" text-anchor="middle">8 s</text><text x="760.0" y="374" class="svg-axis" text-anchor="middle">12 s</text>
+      <line x1="302.7" y1="24" x2="302.7" y2="340" class="svg-pin"/>
+      <text x="314.7" y="52" class="svg-label">T0 loss at 4.0 s</text>
+      <polyline id="s5-bn" points="74.0,47.2 79.7,72.2 85.4,112.3 91.2,151.2 96.9,185.3 102.6,214.5 108.3,238.9 114.0,259.1 119.7,275.8 125.4,289.3 131.2,300.2 136.9,308.9 142.6,315.8 148.3,321.2 154.0,325.5 160.9,329.4 166.6,331.9 172.3,333.8 178.0,335.2 183.8,336.3 189.5,337.2 195.2,337.9 200.9,338.4 206.6,338.8 212.3,339.1 218.1,339.3 223.8,339.5 229.5,339.6 235.2,339.7 240.9,339.8 246.6,339.8 252.4,339.9 258.1,339.9 263.8,339.9 269.5,340.0 275.2,340.0 280.9,340.0 286.7,340.0 292.4,340.0 298.1,340.0 303.8,339.9 309.5,338.8 315.2,337.0 321.0,334.9 326.7,332.7 333.5,330.2 339.3,328.3 345.0,326.5 350.7,324.8 356.4,323.3 362.1,321.9 367.8,320.5 373.6,319.3 379.3,318.2 385.0,317.2 390.7,316.2 396.4,315.3 402.1,314.5 407.9,313.7 413.6,313.0 419.3,312.3 425.0,311.6 430.7,311.0 436.4,310.4 442.2,309.9 447.9,309.3 453.6,308.9 459.3,308.4 465.0,308.0 470.7,307.6 476.5,307.2 482.2,306.8 487.9,306.5 493.6,306.1 499.3,305.8 506.2,305.5 511.9,305.2 517.6,305.0 523.3,304.7 529.0,304.5 534.8,304.3 540.5,304.1 546.2,303.9 551.9,303.7 557.6,303.6 563.3,303.4 569.1,303.3 574.8,303.1 580.5,303.0 586.2,302.8 591.9,302.8 597.6,302.7 603.4,302.5 609.1,302.4 614.8,302.4 620.5,302.3 626.2,302.2 631.9,302.2 637.7,302.1 643.4,302.0 649.1,301.9 654.8,301.9 660.5,301.9 666.2,301.8 672.0,301.8 678.8,301.7 684.5,301.7 690.3,301.7 696.0,301.6 701.7,301.6 707.4,301.6 713.1,301.5 718.8,301.5 724.6,301.5 730.3,301.5 736.0,301.4 741.7,301.4 747.4,301.4 753.1,301.4 758.9,301.4" class="svg-ref-line"/>
+      <polyline id="s5-bq" points="74.0,47.2 79.7,72.2 85.4,112.3 91.2,151.2 96.9,185.3 102.6,214.5 108.3,238.9 114.0,259.1 119.7,275.8 125.4,289.3 131.2,300.2 136.9,308.9 142.6,315.8 148.3,321.2 154.0,325.5 160.9,329.4 166.6,331.9 172.3,333.8 178.0,335.2 183.8,336.3 189.5,337.2 195.2,337.9 200.9,338.4 206.6,338.8 212.3,339.1 218.1,339.3 223.8,339.5 229.5,339.6 235.2,339.7 240.9,339.8 246.6,339.8 252.4,339.9 258.1,339.9 263.8,339.9 269.5,340.0 275.2,340.0 280.9,340.0 286.7,340.0 292.4,340.0 298.1,340.0 303.8,340.0 309.5,340.0 315.2,340.0 321.0,340.0 326.7,340.0 333.5,340.0 339.3,340.0 345.0,340.0 350.7,340.0 356.4,340.0 362.1,340.0 367.8,340.0 373.6,340.0 379.3,340.0 385.0,340.0 390.7,340.0 396.4,340.0 402.1,340.0 407.9,340.0 413.6,340.0 419.3,340.0 425.0,340.0 430.7,340.0 436.4,340.0 442.2,340.0 447.9,340.0 453.6,340.0 459.3,340.0 465.0,340.0 470.7,340.0 476.5,340.0 482.2,340.0 487.9,340.0 493.6,340.0 499.3,340.0 506.2,340.0 511.9,340.0 517.6,340.0 523.3,340.0 529.0,340.0 534.8,340.0 540.5,340.0 546.2,340.0 551.9,340.0 557.6,340.0 563.3,340.0 569.1,340.0 574.8,340.0 580.5,340.0 586.2,340.0 591.9,340.0 597.6,340.0 603.4,340.0 609.1,340.0 614.8,340.0 620.5,340.0 626.2,340.0 631.9,340.0 637.7,340.0 643.4,340.0 649.1,340.0 654.8,340.0 660.5,340.0 666.2,340.0 672.0,340.0 678.8,340.0 684.5,340.0 690.3,340.0 696.0,340.0 701.7,340.0 707.4,340.0 713.1,340.0 718.8,340.0 724.6,340.0 730.3,340.0 736.0,340.0 741.7,340.0 747.4,340.0 753.1,340.0 758.9,340.0" class="svg-main-line" stroke-dasharray="926" stroke-dashoffset="926"/>
+      <g transform="translate(486,70)">
+        <line x1="0" y1="10" x2="32" y2="10" class="svg-main-line"/>
+        <text x="44" y="16" class="svg-label">QP (0.0000 rad)</text>
+        <line x1="0" y1="40" x2="32" y2="40" class="svg-ref-line"/>
+        <text x="44" y="46" class="svg-label-muted">Unaware (0.0997)</text>
+      </g>
+    </svg></div>
+            </div>
+          </div>
+          <div id="s5-sim-note" class="disclosure">
+            Self-made 6-DoF ROV simulation, not validated against a physical vehicle. 900 total episodes, 0 NaNs.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 10: local 20.28 -> 34.59 -->
+    <div id="s5-beat10" class="beat-layer beat-hidden">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">M4 SciPy BVLS check and R6 QNX parity</span>
+      </div>
+      <h2 id="s5-b10-h1">SciPy BVLS check and 8-decimal QNX parity.</h2>
+      <div class="body">
+        <div class="s5-b10-grid">
+          <div id="s5-m4" class="s5-col s5-col-left">
+            <span class="s5-hk">M4 against SciPy BVLS across 10,000 cases</span>
+            <div id="s5-gap-num" class="fig s5-giant">5.588e−09</div>
+            <div class="meter-bar s5-meter-short"><div class="meter-bar-fill"></div></div>
+            <div class="s5-sub">Maximum objective gap (pass threshold &lt; 1e−6).</div>
+            <div id="s5-m4-sub" class="s5-r1b">
+              <div>R1b over 100,000 cases: max 13 iterations, 0 failures.</div>
+              <div class="s5-r1b-disc">Empirical maximum, not a formal WCET bound.</div>
+            </div>
+          </div>
+          <div id="s5-r6" class="s5-col" data-hold>
+            <span class="s5-hk">R6 single-process host vs 4-process QNX build</span>
+            <div class="fig s5-giant">0.00000000</div>
+            <div class="s5-sub">Exact parity to 8 decimal places across all runs.</div>
+            <table class="s5-tbl">
+              <thead><tr><th>Case</th><th>Position RMSE</th><th>Parity diff</th></tr></thead>
+              <tbody><tr><td class="s5-td-k">S1</td><td class="tnum">0.60077690 m</td><td class="s5-td-acc tnum">0.00000000</td></tr><tr><td class="s5-td-k">Demo A</td><td class="tnum">0.70101173 m</td><td class="s5-td-acc tnum">0.00000000</td></tr><tr><td class="s5-td-k">Demo B</td><td class="tnum">0.69567489 m</td><td class="s5-td-acc tnum">0.00000000</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s5-prog", { scaleX: 114.25 / 165 }, { scaleX: 148.84 / 165, duration: 34.59, ease: "none" }, 0);
+
+    // Beat 09 (0.00 -> 20.28)
+    tl.fromTo("#s5-beat09", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s5-b9-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s5-sim-note", { opacity: 0 }, { opacity: 1, duration: 0.50, ease: "power3.out" }, 1.25);
+    tl.fromTo("#s5-pa", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 0.85);
+    tl.fromTo("#s5-an", { opacity: 0 }, { opacity: 1, duration: 0.65, ease: "power2.out" }, 2.00);
+    tl.fromTo("#s5-aq", { strokeDashoffset: 853 }, { strokeDashoffset: 0, duration: 4.40, ease: "power2.inOut" }, 3.20);
+
+    const winObj = { v: 0 };
+    const winEl = document.getElementById("s5-win-num");
+    tl.fromTo(winObj, { v: 0 }, {
+      v: 99,
+      duration: 1.35,
+      ease: "power3.out",
+      onUpdate: () => { winEl.textContent = Math.round(winObj.v) + " / 100"; }
+    }, 9.40);
+
+    tl.fromTo("#s5-pb", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 12.20);
+    tl.fromTo("#s5-bn", { opacity: 0 }, { opacity: 1, duration: 0.65, ease: "power2.out" }, 13.10);
+    tl.fromTo("#s5-bq", { strokeDashoffset: 926 }, { strokeDashoffset: 0, duration: 3.40, ease: "power2.inOut" }, 14.10);
+
+    // Cross-dissolve Beat 09 -> Beat 10
+    tl.fromTo("#s5-beat09", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 19.65);
+    tl.fromTo("#s5-beat10", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 19.80);
+
+    // Beat 10 (20.28 -> 34.59)
+    tl.fromTo("#s5-b10-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 19.95);
+    tl.fromTo("#s5-m4", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 20.30);
+    const gapObj = { v: 0 };
+    const gapEl = document.getElementById("s5-gap-num");
+    tl.fromTo(gapObj, { v: 0 }, {
+      v: 5.588,
+      duration: 1.25,
+      ease: "power3.out",
+      onUpdate: () => { gapEl.textContent = gapObj.v.toFixed(3) + "e−09"; }
+    }, 23.40);
+    tl.fromTo("#s5-m4-sub", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power3.out" }, 25.80);
+    tl.fromTo("#s5-r6", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 28.00);
+
+    tl.fromTo("#s5-beat10", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 34.29);
+    window.__timelines["s5_proof_parity"] = tl;
+  </script>
+</template>

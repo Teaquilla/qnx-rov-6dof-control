@@ -1,0 +1,12 @@
+{
+  "name": "qnx-rov-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.43 preview",
+    "lint": "npx --yes hyperframes@0.10.43 lint",
+    "check": "npx --yes hyperframes@0.10.43 check",
+    "timeline": "npx --yes hyperframes@0.10.43 timeline --json",
+    "render": "npx --yes hyperframes@0.10.43 render"
+  }
+}

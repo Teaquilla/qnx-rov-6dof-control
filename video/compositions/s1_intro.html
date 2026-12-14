@@ -1,0 +1,588 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: s1_intro · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    .s1-b1-wrap {
+      width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+    .s1-register {
+      display: flex;
+      flex-direction: column;
+      border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    .s1-row {
+      display: grid;
+      grid-template-columns: 56px 340px minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-lg);
+      padding: var(--space-lg) 0;
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+    .s1-idx {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .s1-name {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s1-desc {
+      font-size: var(--type-body);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--color-muted);
+    }
+    .s1-note {
+      background: var(--color-paper-2);
+      padding: var(--space-lg) var(--space-xl);
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-lg);
+    }
+    .s1-note-k {
+      font-size: var(--type-body);
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s1-note-v {
+      font-size: var(--type-body);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--color-ink-2);
+    }
+    .s1-b2-sub {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--color-muted);
+      margin-top: calc(-1 * var(--space-md));
+      margin-bottom: var(--space-md);
+    }
+    .s1-arch-wrap {
+      width: 100%;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1_intro" data-width="1920" data-height="1080">
+    <div class="scene-surface" data-layout-ignore></div>
+    <div class="progress-rail" data-layout-ignore><div id="s1-prog" class="progress-fill"></div></div>
+
+    <!-- BEAT 01: 0.00 -> 9.77 (PiP ON) -->
+    <div id="s1-beat01" class="beat-layer">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">6-DoF ROV flight control</span>
+      </div>
+      <h1 id="s1-b1-h1">One crashed estimator<br/>sinks a monolithic ROV.</h1>
+      <div class="body pip-clear">
+        <div class="s1-b1-wrap">
+          <div class="s1-register">
+            <div id="s1-h1" class="s1-row">
+              <span class="s1-idx">01</span>
+              <span class="s1-name">Ocean current pulses</span>
+              <span class="s1-desc">Nonlinear 3D surges across six degrees of freedom</span>
+            </div>
+            <div id="s1-h2" class="s1-row">
+              <span class="s1-idx">02</span>
+              <span class="s1-name">Thruster failure</span>
+              <span class="s1-desc">Dead actuator mid-dive requiring instant reallocation</span>
+            </div>
+            <div id="s1-h3" class="s1-row">
+              <span class="s1-idx">03</span>
+              <span class="s1-name">Software fault</span>
+              <span class="s1-desc">Crashed estimator inside a shared process space</span>
+            </div>
+          </div>
+          <div id="s1-crash" class="s1-note" data-hold>
+            <span class="s1-note-k">Monolithic failure mode</span>
+            <span class="s1-note-v">One process fault halts the control loop for the whole vehicle.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 02: 9.77 -> 22.86 (PiP ON) -->
+    <div id="s1-beat02" class="beat-layer beat-hidden">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Zero-heap C11, five isolated processes</span>
+      </div>
+      <h2 id="s1-b2-h1" data-hold>Five isolated QNX 8.0 microkernel processes.</h2>
+      <div id="s1-b2-sub" class="s1-b2-sub">Separate address spaces communicating over synchronous MsgSend and MsgReply IPC.</div>
+      <div class="body pip-clear">
+        <div class="s1-arch-wrap" data-layout-ignore>
+          <svg viewBox="0 0 1300 544" width="1300" height="544" style="width:100%;height:auto;" role="img" aria-label="Five-process QNX 8.0 microkernel IPC architecture">
+            <defs>
+              <marker id="mAcc" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto">
+                <path d="M0,0 L8.5,3.5 L0,7 Z" class="svg-marker-accent"/>
+              </marker>
+              <marker id="mInk" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto">
+                <path d="M0,0 L8.5,3.5 L0,7 Z" class="svg-marker-ink"/>
+              </marker>
+              <marker id="mMut" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto">
+                <path d="M0,0 L8.5,3.5 L0,7 Z" class="svg-marker-muted"/>
+              </marker>
+            </defs>
+
+            <!-- Node 1: plant_sim (lead surface paper-3 + 2px azure top rule) -->
+            <g id="s1-n-plant">
+              <rect x="0" y="12" width="388" height="164" class="svg-node-lead"/>
+              <rect x="0" y="12" width="388" height="2" class="svg-accent-strip"/>
+              <text x="28" y="60" class="svg-node-title">plant_sim</text>
+              <text x="28" y="102" class="svg-node-sub">6-DoF RK4, 8 thrusters</text>
+              <text x="28" y="140" class="svg-node-meta">200 Hz timer pulse</text>
+            </g>
+
+            <!-- Node 2: dob_node -->
+            <g id="s1-n-dob">
+              <rect x="524" y="12" width="368" height="164" class="svg-node-box"/>
+              <rect x="524" y="12" width="368" height="1" class="svg-rule-strip"/>
+              <text x="552" y="60" class="svg-node-title">dob_node</text>
+              <text x="552" y="102" class="svg-node-sub">3D Disturbance Observer</text>
+              <text x="552" y="140" class="svg-node-meta">channel rov_dob</text>
+            </g>
+
+            <!-- Node 3: ctrl_node -->
+            <g id="s1-n-ctrl">
+              <rect x="0" y="366" width="388" height="164" class="svg-node-box"/>
+              <rect x="0" y="366" width="388" height="1" class="svg-rule-strip"/>
+              <text x="28" y="414" class="svg-node-title">ctrl_node</text>
+              <text x="28" y="456" class="svg-node-sub">Quaternion 6-DoF PD+FF</text>
+              <text x="28" y="494" class="svg-node-meta">channel rov_ctrl</text>
+            </g>
+
+            <!-- Node 4: alloc_node -->
+            <g id="s1-n-alloc">
+              <rect x="524" y="366" width="368" height="164" class="svg-node-box"/>
+              <rect x="524" y="366" width="368" height="1" class="svg-rule-strip"/>
+              <text x="552" y="414" class="svg-node-title">alloc_node</text>
+              <text x="552" y="456" class="svg-node-sub">Active-set QP (6×8 B)</text>
+              <text x="552" y="494" class="svg-node-meta">channel rov_alloc</text>
+            </g>
+
+            <!-- Node 5: supervisor -->
+            <g id="s1-n-sup">
+              <rect x="964" y="12" width="336" height="222" class="svg-node-box"/>
+              <rect x="964" y="12" width="336" height="1" class="svg-rule-strip"/>
+              <text x="992" y="60" class="svg-node-title">supervisor</text>
+              <text x="992" y="104" class="svg-node-sub">posix_spawn launcher</text>
+              <text x="992" y="146" class="svg-node-meta">waitpid() watchdog</text>
+              <text x="992" y="188" class="svg-node-meta">R4 stress and R5 SIGKILL</text>
+            </g>
+
+            <!-- IPC paths -->
+            <g id="s1-ipc-1">
+              <line x1="388" y1="74" x2="514" y2="74" class="svg-ipc-main" marker-end="url(#mAcc)"/>
+              <line x1="524" y1="126" x2="398" y2="126" class="svg-ipc-ret" marker-end="url(#mInk)"/>
+              <text x="456" y="58" class="svg-label-accent" text-anchor="middle">MsgSend</text>
+              <text x="456" y="158" class="svg-label-muted" text-anchor="middle">f_ext</text>
+            </g>
+            <g id="s1-ipc-2">
+              <line x1="164" y1="176" x2="164" y2="356" class="svg-ipc-main" marker-end="url(#mAcc)"/>
+              <text x="148" y="274" class="svg-label-accent" text-anchor="end">state</text>
+              <line x1="388" y1="448" x2="514" y2="448" class="svg-ipc-main" marker-end="url(#mAcc)"/>
+              <text x="456" y="432" class="svg-label-accent" text-anchor="middle">w_des</text>
+            </g>
+            <g id="s1-ipc-3">
+              <path d="M 708 366 L 708 282 L 296 282 L 296 186" class="svg-ipc-ret" marker-end="url(#mInk)"/>
+              <text x="502" y="266" class="svg-label" text-anchor="middle">MsgReply u_cmd[8]</text>
+              <line x1="964" y1="98" x2="902" y2="98" class="svg-ipc-sup" marker-end="url(#mMut)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1-prog", { scaleX: 0 }, { scaleX: 22.86 / 165, duration: 22.86, ease: "none" }, 0);
+
+    // Beat 01: calm Midnight settle (Frame 0 shows headline + folio + PiP immediately)
+    tl.fromTo("#s1-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.70);
+    tl.fromTo("#s1-h2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.40);
+    tl.fromTo("#s1-h3", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 3.55);
+    tl.fromTo("#s1-crash", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 4.75);
+
+    // Cross-dissolve Beat 01 -> Beat 02
+    tl.fromTo("#s1-beat01", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 9.55);
+    tl.fromTo("#s1-beat02", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 9.70);
+
+    // Beat 02: paced 5-process reveal + IPC links
+    tl.fromTo(["#s1-b2-h1", "#s1-b2-sub"], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: "power3.out" }, 9.85);
+    tl.fromTo("#s1-n-plant", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 10.60);
+    tl.fromTo("#s1-n-dob",   { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 12.10);
+    tl.fromTo("#s1-n-ctrl",  { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 13.60);
+    tl.fromTo("#s1-n-alloc", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 15.10);
+    tl.fromTo("#s1-n-sup",   { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 16.60);
+    tl.fromTo("#s1-ipc-1",   { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power3.out" }, 18.20);
+    tl.fromTo("#s1-ipc-2",   { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power3.out" }, 19.60);
+    tl.fromTo("#s1-ipc-3",   { opacity: 0 }, { opacity: 1, duration: 0.50, ease: "power3.out" }, 20.90);
+
+    tl.fromTo("#s1-beat02", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 22.56);
+    window.__timelines["s1_intro"] = tl;
+  </script>
+</template>

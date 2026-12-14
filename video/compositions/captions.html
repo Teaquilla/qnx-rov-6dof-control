@@ -1,0 +1,458 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat · copy: verbatim
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: captions · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    html, body, #root {
+      background: var(--color-transparent);
+      pointer-events: none;
+    }
+    .cap-stage {
+      position: absolute;
+      left: var(--safe-x);
+      right: var(--safe-x);
+      bottom: var(--safe-bottom);
+      height: 112px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .cap-box {
+      position: absolute;
+      bottom: 0;
+      background: var(--color-scrim);
+      border-top: var(--rule-hair) solid var(--color-rule-2);
+      border-radius: var(--radius-card);
+      padding: var(--space-xs) var(--space-lg);
+      font-family: var(--font-body);
+      font-size: var(--type-caption);
+      font-weight: 500;
+      font-stretch: 100%;
+      line-height: 1.28;
+      color: var(--color-ink);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .js .cap-box {
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div class="cap-stage" data-layout-allow-caption-zone>
+      <div id="cap-1" class="cap-box" data-layout-allow-caption-zone>Autonomous underwater ROVs face<br/>ocean current pulses,</div>
+      <div id="cap-2" class="cap-box" data-layout-allow-caption-zone>thruster failures, and software faults.</div>
+      <div id="cap-3" class="cap-box" data-layout-allow-caption-zone>In a monolithic controller, one crashed<br/>estimator takes down the whole vehicle.</div>
+      <div id="cap-4" class="cap-box" data-layout-allow-caption-zone>We built a zero-heap C11<br/>6-DoF ROV flight-control stack</div>
+      <div id="cap-5" class="cap-box" data-layout-allow-caption-zone>split into five isolated<br/>QNX 8.0 microkernel processes</div>
+      <div id="cap-6" class="cap-box" data-layout-allow-caption-zone>communicating over native<br/>MsgSend and MsgReply IPC.</div>
+      <div id="cap-7" class="cap-box" data-layout-allow-caption-zone>All flight math—quaternion control,</div>
+      <div id="cap-8" class="cap-box" data-layout-allow-caption-zone>a bounded active-set QP thruster<br/>allocator, and a 3D Disturbance Observer—</div>
+      <div id="cap-9" class="cap-box" data-layout-allow-caption-zone>is pure zero-heap C11 compiled cleanly<br/>with QNX SDP 8.0 qcc.</div>
+      <div id="cap-10" class="cap-box" data-layout-allow-caption-zone>Each node registers a QNX channel<br/>via name_attach,</div>
+      <div id="cap-11" class="cap-box" data-layout-allow-caption-zone>exchanging fixed-size structs<br/>above _IO_MAX,</div>
+      <div id="cap-12" class="cap-box" data-layout-allow-caption-zone>paced by a 200 Hz<br/>timer_create pulse loop</div>
+      <div id="cap-13" class="cap-box" data-layout-allow-caption-zone>with ClockCycles() instrumentation.</div>
+      <div id="cap-14" class="cap-box" data-layout-allow-caption-zone>First, real-time scheduling<br/>under heavy load.</div>
+      <div id="cap-15" class="cap-box" data-layout-allow-caption-zone>With 20 CPU-bound background processes<br/>fighting for CPU at 200 Hz,</div>
+      <div id="cap-16" class="cap-box" data-layout-allow-caption-zone>default priority misses<br/>every single deadline—</div>
+      <div id="cap-17" class="cap-box" data-layout-allow-caption-zone>3,000 out of 3,000—with<br/>52 millisecond IPC round-trips.</div>
+      <div id="cap-18" class="cap-box" data-layout-allow-caption-zone>Turning on QNX SCHED_FIFO priority</div>
+      <div id="cap-19" class="cap-box" data-layout-allow-caption-zone>drops deadline misses to<br/>zero out of 3,000,</div>
+      <div id="cap-20" class="cap-box" data-layout-allow-caption-zone>with 16 microsecond median<br/>3-hop IPC latency.</div>
+      <div id="cap-21" class="cap-box" data-layout-allow-caption-zone>Note that all timing numbers are<br/>measured on QEMU emulation</div>
+      <div id="cap-22" class="cap-box" data-layout-allow-caption-zone>and explicitly labeled as emulated,<br/>not bare-metal.</div>
+      <div id="cap-23" class="cap-box" data-layout-allow-caption-zone>Second, microkernel fault isolation.</div>
+      <div id="cap-24" class="cap-box" data-layout-allow-caption-zone>At three seconds—right in the middle<br/>of an ocean-current pulse—</div>
+      <div id="cap-25" class="cap-box" data-layout-allow-caption-zone>the supervisor sends SIGKILL<br/>to dob_node.</div>
+      <div id="cap-26" class="cap-box" data-layout-allow-caption-zone>Because each node lives in<br/>its own address space,</div>
+      <div id="cap-27" class="cap-box" data-layout-allow-caption-zone>plant_sim, ctrl_node, and alloc_node</div>
+      <div id="cap-28" class="cap-box" data-layout-allow-caption-zone>keep running with zero crashes<br/>and zero deadline misses.</div>
+      <div id="cap-29" class="cap-box" data-layout-allow-caption-zone>plant_sim enters a safe fallback<br/>for five ticks,</div>
+      <div id="cap-30" class="cap-box" data-layout-allow-caption-zone>our general waitpid watchdog respawns<br/>dob_node in 7 milliseconds,</div>
+      <div id="cap-31" class="cap-box" data-layout-allow-caption-zone>and IPC automatically reconnects.</div>
+      <div id="cap-32" class="cap-box" data-layout-allow-caption-zone>For closed-loop verification across<br/>100 paired Monte Carlo seeds,</div>
+      <div id="cap-33" class="cap-box" data-layout-allow-caption-zone>our QP allocator and Disturbance<br/>Observer beat naive clipping</div>
+      <div id="cap-34" class="cap-box" data-layout-allow-caption-zone>in 99 out of 100 current-pulse runs,</div>
+      <div id="cap-35" class="cap-box" data-layout-allow-caption-zone>and keep zero attitude error even<br/>when thruster T0 dies mid-flight.</div>
+      <div id="cap-36" class="cap-box" data-layout-allow-caption-zone>Against SciPy&#x27;s BVLS solver<br/>over 10,000 cases,</div>
+      <div id="cap-37" class="cap-box" data-layout-allow-caption-zone>the objective gap is 5.6 times<br/>10 to the minus 9—</div>
+      <div id="cap-38" class="cap-box" data-layout-allow-caption-zone>and our 4-process QNX build matches the<br/>single-process host to 8 decimal places.</div>
+      <div id="cap-39" class="cap-box" data-layout-allow-caption-zone>Everything—including our V&amp;V40-adapted<br/>verification suite,</div>
+      <div id="cap-40" class="cap-box" data-layout-allow-caption-zone>Google Colab notebook, and<br/>step-by-step QNX 8.0 Codelab—</div>
+      <div id="cap-41" class="cap-box" data-layout-allow-caption-zone>is open-source and reproducible.</div>
+      <div id="cap-42" class="cap-box" data-layout-allow-caption-zone>Thank you for watching!</div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const cues = [{"id": 1, "s": 0.4, "e": 2.74}, {"id": 2, "s": 2.74, "e": 4.65}, {"id": 3, "s": 4.65, "e": 9.65}, {"id": 4, "s": 9.65, "e": 15.05}, {"id": 5, "s": 15.05, "e": 19.43}, {"id": 6, "s": 19.43, "e": 22.86}, {"id": 7, "s": 22.95, "e": 25.05}, {"id": 8, "s": 25.05, "e": 30.02}, {"id": 9, "s": 30.02, "e": 35.02}, {"id": 10, "s": 35.02, "e": 39.2}, {"id": 11, "s": 39.2, "e": 43.0}, {"id": 12, "s": 43.0, "e": 47.7}, {"id": 13, "s": 47.7, "e": 50.1}, {"id": 14, "s": 50.25, "e": 52.0}, {"id": 15, "s": 52.0, "e": 57.02}, {"id": 16, "s": 57.02, "e": 60.1}, {"id": 17, "s": 60.1, "e": 64.02}, {"id": 18, "s": 64.02, "e": 69.4}, {"id": 19, "s": 69.4, "e": 71.6}, {"id": 20, "s": 71.6, "e": 74.02}, {"id": 21, "s": 74.02, "e": 78.0}, {"id": 22, "s": 78.0, "e": 82.35}, {"id": 23, "s": 82.55, "e": 84.1}, {"id": 24, "s": 84.1, "e": 88.95}, {"id": 25, "s": 88.95, "e": 91.85}, {"id": 26, "s": 91.85, "e": 96.2}, {"id": 27, "s": 96.2, "e": 99.4}, {"id": 28, "s": 99.4, "e": 102.35}, {"id": 29, "s": 102.35, "e": 105.45}, {"id": 30, "s": 105.45, "e": 111.35}, {"id": 31, "s": 111.35, "e": 114.2}, {"id": 32, "s": 114.3, "e": 118.6}, {"id": 33, "s": 118.6, "e": 124.1}, {"id": 34, "s": 124.1, "e": 127.78}, {"id": 35, "s": 127.78, "e": 133.78}, {"id": 36, "s": 133.78, "e": 137.78}, {"id": 37, "s": 137.78, "e": 142.6}, {"id": 38, "s": 142.6, "e": 148.75}, {"id": 39, "s": 148.9, "e": 152.95}, {"id": 40, "s": 152.95, "e": 157.08}, {"id": 41, "s": 157.08, "e": 159.24}, {"id": 42, "s": 159.24, "e": 161.05}];
+    const tl = gsap.timeline({ paused: true });
+    cues.forEach((c) => {
+      const sel = "#cap-" + c.id;
+      const fadeIn = 0.14;
+      const fadeOut = 0.14;
+      tl.fromTo(sel, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: fadeIn, ease: "power2.out" }, c.s);
+      tl.fromTo(sel, { opacity: 1, y: 0 }, { opacity: 0, y: -3, duration: fadeOut, ease: "power2.in", immediateRender: false }, Math.max(c.s + fadeIn + 0.1, c.e - fadeOut));
+    });
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

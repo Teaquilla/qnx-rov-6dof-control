@@ -1,0 +1,590 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: s2_core_ipc · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    .s2-split-b3 {
+      display: grid;
+      grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+      gap: var(--space-2xl);
+      align-items: center;
+    }
+    .s2-split-b4 {
+      display: grid;
+      grid-template-columns: minmax(0, 1020px) minmax(0, 1fr);
+      gap: var(--space-2xl);
+      align-items: center;
+    }
+    .s2-list {
+      display: flex;
+      flex-direction: column;
+      border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    .s2-item {
+      padding: var(--space-lg) 0;
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .s2-file {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-accent);
+    }
+    .s2-name {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+      line-height: 1.2;
+    }
+    .s2-desc {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--color-muted);
+      line-height: 1.45;
+    }
+    .s2-verified {
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--meter-h) solid var(--color-accent);
+      color: var(--color-ink);
+      font-weight: 500;
+    }
+    .s2-hl {
+      background: var(--color-paper-3);
+      border-left: var(--space-3xs) solid var(--color-accent);
+      padding: var(--space-sm) var(--space-lg);
+      margin: var(--space-xs) calc(-1 * var(--space-md));
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .s2-step {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+      padding: var(--space-md) 0;
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+    .s2-num {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .s2-step-k {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+      line-height: 1.2;
+    }
+    .s2-step-v {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--color-muted);
+      margin-top: var(--space-3xs);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2_core_ipc" data-width="1920" data-height="1080">
+    <div class="scene-surface" data-layout-ignore></div>
+    <div class="progress-rail" data-layout-ignore><div id="s2-prog" class="progress-fill"></div></div>
+
+    <!-- BEAT 03: local 0.00 -> 13.04 -->
+    <div id="s2-beat03" class="beat-layer">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">QNX SDP 8.0, 0 compiler warnings</span>
+      </div>
+      <h2 id="s2-b3-h1">Zero-heap C11 compiled with QNX qcc.</h2>
+      <div class="body">
+        <div class="s2-split-b3">
+          <div class="s2-list">
+            <div id="s2-m1" class="s2-item">
+              <div class="s2-file">controller_6dof.c</div>
+              <div class="s2-name">Quaternion 6-DoF PD+FF</div>
+              <div class="s2-desc">Attitude and 3D position wrench law</div>
+            </div>
+            <div id="s2-m2" class="s2-item">
+              <div class="s2-file">allocator_qp.c</div>
+              <div class="s2-name">Active-set QP (6×8 B)</div>
+              <div class="s2-desc">Bounded thruster box constraints</div>
+            </div>
+            <div id="s2-m3" class="s2-item">
+              <div class="s2-file">dob.c</div>
+              <div class="s2-name">3D Disturbance Observer</div>
+              <div class="s2-desc">Static stack state, zero malloc()</div>
+            </div>
+          </div>
+          <div id="s2-term3" class="log-well">
+            <div class="log-head">
+              <span>QNX SDP 8.0 x86_64</span>
+              <span>Makefile.qnx</span>
+            </div>
+            <div class="log-body">
+              <div id="s2-t3-1" class="log-line"><code><span class="log-accent">$</span> make -f Makefile.qnx all</code></div>
+              <div id="s2-t3-2" class="log-line log-dim"><code>qcc -Vgcc_ntox86_64 -std=c11 -O2 \</code></div>
+              <div id="s2-t3-3" class="log-line log-dim"><code>  -Wall -Wextra -Werror -pedantic</code></div>
+              <div id="s2-t3-4" class="log-line"><span class="log-accent">Built</span>  dob_node, ctrl_node</div>
+              <div id="s2-t3-5" class="log-line"><span class="log-accent">Built</span>  alloc_node, plant_sim</div>
+              <div id="s2-t3-6" class="log-line"><span class="log-accent">Built</span>  supervisor (5 ELF binaries)</div>
+              <div id="s2-t3-7" class="log-line s2-verified">Complete: 0 warnings, 0 malloc() calls</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 04: local 13.04 -> 27.30 -->
+    <div id="s2-beat04" class="beat-layer beat-hidden">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Fixed-size IPC above _IO_MAX, 200 Hz</span>
+      </div>
+      <h2 id="s2-b4-h1">QNX IPC above _IO_MAX and 200 Hz pulse loop.</h2>
+      <div class="body">
+        <div class="s2-split-b4">
+          <div id="s2-term4" class="log-well">
+            <div class="log-head">
+              <span>include/ipc_protocol.h</span>
+              <span>Fixed C11 structs</span>
+            </div>
+            <div class="log-body">
+              <div id="s2-c1" class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_SVC_DOB</span>    "rov_dob"</code></div>
+              <div id="s2-c2" class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_SVC_CTRL</span>   "rov_ctrl"</code></div>
+              <div id="s2-c3" class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_SVC_ALLOC</span>  "rov_alloc"</code></div>
+              <div id="s2-c4" class="s2-hl">
+                <div class="log-line log-dim"><code>// Strictly above _IO_MAX (0x1FF)</code></div>
+                <div class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_MSG_DOB_STEP</span>   <span class="log-accent">0x1001U</span></code></div>
+                <div class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_MSG_CTRL_STEP</span>  <span class="log-accent">0x1003U</span></code></div>
+                <div class="log-line"><code><span class="log-dim">#define</span> <span class="log-strong">ROV_MSG_ALLOC_STEP</span> <span class="log-accent">0x1004U</span></code></div>
+              </div>
+              <div id="s2-c5" class="log-line"><code><span class="log-dim">typedef struct</span> &#123; ... &#125; <span class="log-strong">rov_ipc_dob_req_t</span>;</code></div>
+            </div>
+          </div>
+          <div class="s2-list">
+            <div id="s2-p1" class="s2-step">
+              <span class="s2-num">01</span>
+              <div>
+                <div class="s2-step-k">name_attach()</div>
+                <div class="s2-step-v">Global QNX channels</div>
+              </div>
+            </div>
+            <div id="s2-p2" class="s2-step">
+              <span class="s2-num">02</span>
+              <div>
+                <div class="s2-step-k">timer_create()</div>
+                <div class="s2-step-v">200 Hz (5,000 μs) pulse</div>
+              </div>
+            </div>
+            <div id="s2-p3" class="s2-step">
+              <span class="s2-num">03</span>
+              <div>
+                <div class="s2-step-k">MsgSend and MsgReply</div>
+                <div class="s2-step-v">3-hop synchronous IPC</div>
+              </div>
+            </div>
+            <div id="s2-p4" class="s2-step">
+              <span class="s2-num">04</span>
+              <div>
+                <div class="s2-step-k">ClockCycles()</div>
+                <div class="s2-step-v">Cycle-exact timing</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2-prog", { scaleX: 22.86 / 165 }, { scaleX: 50.16 / 165, duration: 27.30, ease: "none" }, 0);
+
+    // Beat 03 (0.00 -> 13.04)
+    tl.fromTo("#s2-beat03", { opacity: 0 }, { opacity: 1, duration: 0.30, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s2-b3-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.10);
+    tl.fromTo("#s2-m1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.55);
+    tl.fromTo("#s2-m2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.40);
+    tl.fromTo("#s2-m3", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 4.80);
+    tl.fromTo("#s2-term3", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 6.60);
+    ["#s2-t3-1","#s2-t3-2","#s2-t3-3","#s2-t3-4","#s2-t3-5","#s2-t3-6","#s2-t3-7"].forEach((sel, idx) => {
+      tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.32, ease: "power3.out" }, 7.10 + idx * 0.52);
+    });
+
+    // Cross-dissolve Beat 03 -> Beat 04
+    tl.fromTo("#s2-beat03", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 12.75);
+    tl.fromTo("#s2-beat04", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 12.90);
+
+    // Beat 04 (13.04 -> 27.30)
+    tl.fromTo("#s2-b4-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 13.00);
+    tl.fromTo("#s2-term4", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 13.20);
+    tl.fromTo("#s2-p1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 13.80);
+    tl.fromTo("#s2-c4", { opacity: 0.65 }, { opacity: 1, duration: 0.50, ease: "power2.out" }, 16.50);
+    tl.fromTo("#s2-c5", { opacity: 0.65 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 18.60);
+    tl.fromTo("#s2-p2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 20.10);
+    tl.fromTo("#s2-p3", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 22.20);
+    tl.fromTo("#s2-p4", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 24.40);
+
+    tl.fromTo("#s2-beat04", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 27.00);
+    window.__timelines["s2_core_ipc"] = tl;
+  </script>
+</template>

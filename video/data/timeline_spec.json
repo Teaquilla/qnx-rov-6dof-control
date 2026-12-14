@@ -1,0 +1,41 @@
+{
+  "project": "qnx-rov-6dof-demo",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "crossfade_s": 0.04,
+  "source_clip_name": "2026-12-14 10-41-49.mp4",
+  "pip_crop": "crop=1080:1080:420:0",
+  "segments": [
+    { "id": "seg01_s1",    "src_in": 5.38,   "src_out": 28.28,  "note": "Take 2 clean start (S1 Beats 01-02, PiP ON)" },
+    { "id": "seg02_s2",    "src_in": 28.86,  "src_out": 56.20,  "note": "S2 Beats 03-04 (Full-Screen)" },
+    { "id": "seg03_s3",    "src_in": 57.15,  "src_out": 89.50,  "note": "S3 Beats 05-06 (Full-Screen, 'as a emulated' kept natural)" },
+    { "id": "seg04_s4a",   "src_in": 90.62,  "src_out": 105.95, "note": "S4a Beat 07 + start of Beat 08 (before Flub #1 'con-')" },
+    { "id": "seg05_s4b",   "src_in": 106.42, "src_out": 122.95, "note": "S4b rest of Beat 08 (after Flub #1 'con-')" },
+    { "id": "seg06_s5a",   "src_in": 123.68, "src_out": 132.85, "note": "S5a Beat 09 part 1 (before Flub #2 'na-if... if')" },
+    { "id": "seg07_s5b",   "src_in": 133.62, "src_out": 150.98, "note": "S5b Beat 09 part 2 + Beat 10 part 1 (before Flub #3 'tim-')" },
+    { "id": "seg08_s5c",   "src_in": 152.12, "src_out": 160.30, "note": "S5c Beat 10 part 2 (after Flub #3 'tim-')" },
+    { "id": "seg09_s6a",   "src_in": 160.92, "src_out": 171.00, "note": "S6a Beat 11 (PiP ON until 169.80) + Beat 12 part 1 (before Flub #4 'repro-')" },
+    { "id": "seg10_s6b",   "src_in": 171.66, "src_out": 174.00, "note": "S6b Beat 12 part 2 + 0.40s post-word tail hold" }
+  ],
+  "beats": [
+    { "id": "beat01", "num": "01", "title": "Hook & Monolithic Hazard",             "start": 0.00,   "duration": 9.77,  "pip": true  },
+    { "id": "beat02", "num": "02", "title": "5-Process QNX 8.0 Architecture",       "start": 9.77,   "duration": 13.09, "pip": true  },
+    { "id": "beat03", "num": "03", "title": "Zero-Heap C11 Core & qcc Build",       "start": 22.86,  "duration": 13.04, "pip": false },
+    { "id": "beat04", "num": "04", "title": "QNX IPC Above _IO_MAX & 200 Hz Loop",  "start": 35.90,  "duration": 14.26, "pip": false },
+    { "id": "beat05", "num": "05", "title": "Demo 1a (R4): Default Prio Starvation","start": 50.16,  "duration": 14.50, "pip": false },
+    { "id": "beat06", "num": "06", "title": "Demo 1b (R4): SCHED_FIFO & Disclaimer","start": 64.66,  "duration": 17.81, "pip": false },
+    { "id": "beat07", "num": "07", "title": "Demo 2a (R5): Mid-Flight SIGKILL",     "start": 82.47,  "duration": 14.68, "pip": false },
+    { "id": "beat08", "num": "08", "title": "Demo 2b (R5): 5-Tick Fallback & 7 ms", "start": 97.15,  "duration": 17.10, "pip": false },
+    { "id": "beat09", "num": "09", "title": "Closed-Loop Proof (S2 & S4 CSVs)",     "start": 114.25, "duration": 20.28, "pip": false },
+    { "id": "beat10", "num": "10", "title": "M4 SciPy BVLS & R6 8-Decimal Parity",  "start": 134.53, "duration": 14.31, "pip": false },
+    { "id": "beat11", "num": "11", "title": "Verification, Colab & QNX Codelab",    "start": 148.84, "duration": 8.86,  "pip": true  },
+    { "id": "beat12", "num": "12", "title": "Open-Source Quickstart & Closing",     "start": 157.70, "duration": 3.52,  "pip": false },
+    { "id": "beat13", "num": "13", "title": "Branded End Card",                     "start": 161.22, "duration": 3.78,  "pip": false }
+  ],
+  "pip_clips": [
+    { "id": "pip_intro",   "src_in": 5.38,   "duration": 22.86, "timeline_start": 0.00   },
+    { "id": "pip_closing", "src_in": 160.92, "duration": 8.86,  "timeline_start": 148.84 }
+  ],
+  "total_duration": 165.00
+}

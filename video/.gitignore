@@ -1,0 +1,19 @@
+# Isolated video production cache, raw copies, proxies, and heavy renders
+.cache/
+.hyperframes/
+raw/
+proxies/
+out/
+dist/
+node_modules/
+assets/media/
+assets/audio/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.log
+!qnx-rov-thumbnail.png
+!qnx-rov-thumbnail-v2.png

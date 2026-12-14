@@ -1,0 +1,370 @@
+[
+  {
+    "id": 1,
+    "start": 0.4,
+    "end": 2.74,
+    "lines": [
+      "Autonomous underwater ROVs face",
+      "ocean current pulses,"
+    ]
+  },
+  {
+    "id": 2,
+    "start": 2.74,
+    "end": 4.65,
+    "lines": [
+      "thruster failures, and software faults."
+    ]
+  },
+  {
+    "id": 3,
+    "start": 4.65,
+    "end": 9.65,
+    "lines": [
+      "In a monolithic controller, one crashed",
+      "estimator takes down the whole vehicle."
+    ]
+  },
+  {
+    "id": 4,
+    "start": 9.65,
+    "end": 15.05,
+    "lines": [
+      "We built a zero-heap C11",
+      "6-DoF ROV flight-control stack"
+    ]
+  },
+  {
+    "id": 5,
+    "start": 15.05,
+    "end": 19.43,
+    "lines": [
+      "split into five isolated",
+      "QNX 8.0 microkernel processes"
+    ]
+  },
+  {
+    "id": 6,
+    "start": 19.43,
+    "end": 22.86,
+    "lines": [
+      "communicating over native",
+      "MsgSend and MsgReply IPC."
+    ]
+  },
+  {
+    "id": 7,
+    "start": 22.95,
+    "end": 25.05,
+    "lines": [
+      "All flight math—quaternion control,"
+    ]
+  },
+  {
+    "id": 8,
+    "start": 25.05,
+    "end": 30.02,
+    "lines": [
+      "a bounded active-set QP thruster",
+      "allocator, and a 3D Disturbance Observer—"
+    ]
+  },
+  {
+    "id": 9,
+    "start": 30.02,
+    "end": 35.02,
+    "lines": [
+      "is pure zero-heap C11 compiled cleanly",
+      "with QNX SDP 8.0 qcc."
+    ]
+  },
+  {
+    "id": 10,
+    "start": 35.02,
+    "end": 39.2,
+    "lines": [
+      "Each node registers a QNX channel",
+      "via name_attach,"
+    ]
+  },
+  {
+    "id": 11,
+    "start": 39.2,
+    "end": 43.0,
+    "lines": [
+      "exchanging fixed-size structs",
+      "above _IO_MAX,"
+    ]
+  },
+  {
+    "id": 12,
+    "start": 43.0,
+    "end": 47.7,
+    "lines": [
+      "paced by a 200 Hz",
+      "timer_create pulse loop"
+    ]
+  },
+  {
+    "id": 13,
+    "start": 47.7,
+    "end": 50.1,
+    "lines": [
+      "with ClockCycles() instrumentation."
+    ]
+  },
+  {
+    "id": 14,
+    "start": 50.25,
+    "end": 52.0,
+    "lines": [
+      "First, real-time scheduling",
+      "under heavy load."
+    ]
+  },
+  {
+    "id": 15,
+    "start": 52.0,
+    "end": 57.02,
+    "lines": [
+      "With 20 CPU-bound background processes",
+      "fighting for CPU at 200 Hz,"
+    ]
+  },
+  {
+    "id": 16,
+    "start": 57.02,
+    "end": 60.1,
+    "lines": [
+      "default priority misses",
+      "every single deadline—"
+    ]
+  },
+  {
+    "id": 17,
+    "start": 60.1,
+    "end": 64.02,
+    "lines": [
+      "3,000 out of 3,000—with",
+      "52 millisecond IPC round-trips."
+    ]
+  },
+  {
+    "id": 18,
+    "start": 64.02,
+    "end": 69.4,
+    "lines": [
+      "Turning on QNX SCHED_FIFO priority"
+    ]
+  },
+  {
+    "id": 19,
+    "start": 69.4,
+    "end": 71.6,
+    "lines": [
+      "drops deadline misses to",
+      "zero out of 3,000,"
+    ]
+  },
+  {
+    "id": 20,
+    "start": 71.6,
+    "end": 74.02,
+    "lines": [
+      "with 16 microsecond median",
+      "3-hop IPC latency."
+    ]
+  },
+  {
+    "id": 21,
+    "start": 74.02,
+    "end": 78.0,
+    "lines": [
+      "Note that all timing numbers are",
+      "measured on QEMU emulation"
+    ]
+  },
+  {
+    "id": 22,
+    "start": 78.0,
+    "end": 82.35,
+    "lines": [
+      "and explicitly labeled as emulated,",
+      "not bare-metal."
+    ]
+  },
+  {
+    "id": 23,
+    "start": 82.55,
+    "end": 84.1,
+    "lines": [
+      "Second, microkernel fault isolation."
+    ]
+  },
+  {
+    "id": 24,
+    "start": 84.1,
+    "end": 88.95,
+    "lines": [
+      "At three seconds—right in the middle",
+      "of an ocean-current pulse—"
+    ]
+  },
+  {
+    "id": 25,
+    "start": 88.95,
+    "end": 91.85,
+    "lines": [
+      "the supervisor sends SIGKILL",
+      "to dob_node."
+    ]
+  },
+  {
+    "id": 26,
+    "start": 91.85,
+    "end": 96.2,
+    "lines": [
+      "Because each node lives in",
+      "its own address space,"
+    ]
+  },
+  {
+    "id": 27,
+    "start": 96.2,
+    "end": 99.4,
+    "lines": [
+      "plant_sim, ctrl_node, and alloc_node"
+    ]
+  },
+  {
+    "id": 28,
+    "start": 99.4,
+    "end": 102.35,
+    "lines": [
+      "keep running with zero crashes",
+      "and zero deadline misses."
+    ]
+  },
+  {
+    "id": 29,
+    "start": 102.35,
+    "end": 105.45,
+    "lines": [
+      "plant_sim enters a safe fallback",
+      "for five ticks,"
+    ]
+  },
+  {
+    "id": 30,
+    "start": 105.45,
+    "end": 111.35,
+    "lines": [
+      "our general waitpid watchdog respawns",
+      "dob_node in 7 milliseconds,"
+    ]
+  },
+  {
+    "id": 31,
+    "start": 111.35,
+    "end": 114.2,
+    "lines": [
+      "and IPC automatically reconnects."
+    ]
+  },
+  {
+    "id": 32,
+    "start": 114.3,
+    "end": 118.6,
+    "lines": [
+      "For closed-loop verification across",
+      "100 paired Monte Carlo seeds,"
+    ]
+  },
+  {
+    "id": 33,
+    "start": 118.6,
+    "end": 124.1,
+    "lines": [
+      "our QP allocator and Disturbance",
+      "Observer beat naive clipping"
+    ]
+  },
+  {
+    "id": 34,
+    "start": 124.1,
+    "end": 127.78,
+    "lines": [
+      "in 99 out of 100 current-pulse runs,"
+    ]
+  },
+  {
+    "id": 35,
+    "start": 127.78,
+    "end": 133.78,
+    "lines": [
+      "and keep zero attitude error even",
+      "when thruster T0 dies mid-flight."
+    ]
+  },
+  {
+    "id": 36,
+    "start": 133.78,
+    "end": 137.78,
+    "lines": [
+      "Against SciPy's BVLS solver",
+      "over 10,000 cases,"
+    ]
+  },
+  {
+    "id": 37,
+    "start": 137.78,
+    "end": 142.6,
+    "lines": [
+      "the objective gap is 5.6 times",
+      "10 to the minus 9—"
+    ]
+  },
+  {
+    "id": 38,
+    "start": 142.6,
+    "end": 148.75,
+    "lines": [
+      "and our 4-process QNX build matches the",
+      "single-process host to 8 decimal places."
+    ]
+  },
+  {
+    "id": 39,
+    "start": 148.9,
+    "end": 152.95,
+    "lines": [
+      "Everything—including our V&V40-adapted",
+      "verification suite,"
+    ]
+  },
+  {
+    "id": 40,
+    "start": 152.95,
+    "end": 157.08,
+    "lines": [
+      "Google Colab notebook, and",
+      "step-by-step QNX 8.0 Codelab—"
+    ]
+  },
+  {
+    "id": 41,
+    "start": 157.08,
+    "end": 159.24,
+    "lines": [
+      "is open-source and reproducible."
+    ]
+  },
+  {
+    "id": 42,
+    "start": 159.24,
+    "end": 161.05,
+    "lines": [
+      "Thank you for watching!"
+    ]
+  }
+]

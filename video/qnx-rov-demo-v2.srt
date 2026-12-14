@@ -1,0 +1,199 @@
+1
+00:00:00,400 --> 00:00:02,740
+Autonomous underwater ROVs face
+ocean current pulses,
+
+2
+00:00:02,740 --> 00:00:04,650
+thruster failures, and software faults.
+
+3
+00:00:04,650 --> 00:00:09,650
+In a monolithic controller, one crashed
+estimator takes down the whole vehicle.
+
+4
+00:00:09,650 --> 00:00:15,050
+We built a zero-heap C11
+6-DoF ROV flight-control stack
+
+5
+00:00:15,050 --> 00:00:19,430
+split into five isolated
+QNX 8.0 microkernel processes
+
+6
+00:00:19,430 --> 00:00:22,860
+communicating over native
+MsgSend and MsgReply IPC.
+
+7
+00:00:22,950 --> 00:00:25,050
+All flight math—quaternion control,
+
+8
+00:00:25,050 --> 00:00:30,020
+a bounded active-set QP thruster
+allocator, and a 3D Disturbance Observer—
+
+9
+00:00:30,020 --> 00:00:35,020
+is pure zero-heap C11 compiled cleanly
+with QNX SDP 8.0 qcc.
+
+10
+00:00:35,020 --> 00:00:39,200
+Each node registers a QNX channel
+via name_attach,
+
+11
+00:00:39,200 --> 00:00:43,000
+exchanging fixed-size structs
+above _IO_MAX,
+
+12
+00:00:43,000 --> 00:00:47,700
+paced by a 200 Hz
+timer_create pulse loop
+
+13
+00:00:47,700 --> 00:00:50,100
+with ClockCycles() instrumentation.
+
+14
+00:00:50,250 --> 00:00:52,000
+First, real-time scheduling
+under heavy load.
+
+15
+00:00:52,000 --> 00:00:57,020
+With 20 CPU-bound background processes
+fighting for CPU at 200 Hz,
+
+16
+00:00:57,020 --> 00:01:00,100
+default priority misses
+every single deadline—
+
+17
+00:01:00,100 --> 00:01:04,020
+3,000 out of 3,000—with
+52 millisecond IPC round-trips.
+
+18
+00:01:04,020 --> 00:01:09,400
+Turning on QNX SCHED_FIFO priority
+
+19
+00:01:09,400 --> 00:01:11,600
+drops deadline misses to
+zero out of 3,000,
+
+20
+00:01:11,600 --> 00:01:14,020
+with 16 microsecond median
+3-hop IPC latency.
+
+21
+00:01:14,020 --> 00:01:18,000
+Note that all timing numbers are
+measured on QEMU emulation
+
+22
+00:01:18,000 --> 00:01:22,350
+and explicitly labeled as emulated,
+not bare-metal.
+
+23
+00:01:22,550 --> 00:01:24,100
+Second, microkernel fault isolation.
+
+24
+00:01:24,100 --> 00:01:28,950
+At three seconds—right in the middle
+of an ocean-current pulse—
+
+25
+00:01:28,950 --> 00:01:31,850
+the supervisor sends SIGKILL
+to dob_node.
+
+26
+00:01:31,850 --> 00:01:36,200
+Because each node lives in
+its own address space,
+
+27
+00:01:36,200 --> 00:01:39,400
+plant_sim, ctrl_node, and alloc_node
+
+28
+00:01:39,400 --> 00:01:42,350
+keep running with zero crashes
+and zero deadline misses.
+
+29
+00:01:42,350 --> 00:01:45,450
+plant_sim enters a safe fallback
+for five ticks,
+
+30
+00:01:45,450 --> 00:01:51,350
+our general waitpid watchdog respawns
+dob_node in 7 milliseconds,
+
+31
+00:01:51,350 --> 00:01:54,200
+and IPC automatically reconnects.
+
+32
+00:01:54,300 --> 00:01:58,600
+For closed-loop verification across
+100 paired Monte Carlo seeds,
+
+33
+00:01:58,600 --> 00:02:04,100
+our QP allocator and Disturbance
+Observer beat naive clipping
+
+34
+00:02:04,100 --> 00:02:07,780
+in 99 out of 100 current-pulse runs,
+
+35
+00:02:07,780 --> 00:02:13,780
+and keep zero attitude error even
+when thruster T0 dies mid-flight.
+
+36
+00:02:13,780 --> 00:02:17,780
+Against SciPy's BVLS solver
+over 10,000 cases,
+
+37
+00:02:17,780 --> 00:02:22,600
+the objective gap is 5.6 times
+10 to the minus 9—
+
+38
+00:02:22,600 --> 00:02:28,750
+and our 4-process QNX build matches the
+single-process host to 8 decimal places.
+
+39
+00:02:28,900 --> 00:02:32,950
+Everything—including our V&V40-adapted
+verification suite,
+
+40
+00:02:32,950 --> 00:02:37,080
+Google Colab notebook, and
+step-by-step QNX 8.0 Codelab—
+
+41
+00:02:37,080 --> 00:02:39,240
+is open-source and reproducible.
+
+42
+00:02:39,240 --> 00:02:41,050
+Thank you for watching!

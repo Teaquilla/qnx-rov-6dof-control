@@ -1,0 +1,616 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: s4_r5_fault · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    .s4-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1020px) minmax(0, 1fr);
+      gap: var(--space-2xl);
+      align-items: center;
+    }
+    .s4-ledger {
+      display: flex;
+      flex-direction: column;
+      border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    .s4-proc {
+      padding: var(--space-md) 0 var(--space-md) var(--space-md);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      border-left: var(--space-3xs) solid var(--color-accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+    .s4-proc-killed {
+      border-left-color: var(--color-rule-2);
+      background: var(--color-paper-2);
+      padding: var(--space-md);
+    }
+    .s4-pname {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s4-proc-killed .s4-pname {
+      color: var(--color-muted);
+    }
+    .s4-pstate {
+      font-size: var(--type-meta);
+      font-weight: 400;
+      color: var(--color-ink-2);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .s4-proc-killed .s4-pstate {
+      color: var(--color-muted);
+    }
+    .s4-b8-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      height: 100%;
+    }
+    /* 4-column hairline stat row (no boxes!) */
+    .s4-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: var(--rule-hair) solid var(--color-rule);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+    .s4-stat {
+      padding: var(--space-md) var(--space-lg);
+      border-right: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .s4-stat:first-child { padding-left: 0; }
+    .s4-stat:last-child { border-right: none; padding-right: 0; }
+    .s4-stat-lead {
+      border-top: var(--meter-h) solid var(--color-accent);
+      margin-top: calc(-1 * var(--rule-hair));
+    }
+    .s4-sk {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-muted);
+    }
+    .s4-sv {
+      font-size: var(--type-stat);
+      color: var(--color-ink);
+    }
+    .s4-chart {
+      flex: 1;
+      padding: var(--space-md) var(--space-xl);
+      min-height: 0;
+    }
+    .s4-wd {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-top: var(--space-sm);
+      border-top: var(--rule-hair) solid var(--color-rule);
+      font-size: var(--type-meta);
+      color: var(--color-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .s4-wd-val {
+      color: var(--color-ink);
+      font-weight: 500;
+      margin-left: var(--space-xs);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s4_r5_fault" data-width="1920" data-height="1080">
+    <div class="scene-surface" data-layout-ignore></div>
+    <div class="progress-rail" data-layout-ignore><div id="s4-prog" class="progress-fill"></div></div>
+
+    <!-- BEAT 07: local 0.00 -> 14.68 -->
+    <div id="s4-beat07" class="beat-layer">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Verified QEMU output, Demo C and R5</span>
+      </div>
+      <h2 id="s4-b7-h1">Mid-flight SIGKILL isolated to dob_node.</h2>
+      <div class="body">
+        <div class="s4-split">
+          <div id="s4-term7" class="log-well">
+            <div class="log-head">
+              <span>qnxuser@qnx QEMU KVM</span>
+              <span>Demo C fault injection</span>
+            </div>
+            <div class="log-body">
+              <div id="s4-l1" class="log-line"><code><span class="log-accent">$</span> supervisor --scenario demo_c \</code></div>
+              <div id="s4-l2" class="log-line"><code>  --rate-hz 200 --steps 2400 \</code></div>
+              <div id="s4-l3" class="log-line">  --prio 20 <span class="log-strong">--kill-target dob</span></div>
+              <div id="s4-l4" class="log-line log-dim">[2.0 s] Ocean current pulse active (2 to 7 s)</div>
+              <div id="s4-l5" class="log-line"><span class="log-strong">[3.0 s] SIGKILL sent to dob_node (PID 1753117)</span></div>
+              <div id="s4-l6" class="log-line"><span class="log-accent">[3.0 s]</span> ESRCH caught, safe fallback active</div>
+            </div>
+          </div>
+          <div class="s4-ledger">
+            <div id="s4-nd-dob" class="s4-proc s4-proc-killed">
+              <span class="s4-pname">dob_node</span>
+              <span class="s4-pstate">SIGKILL at 3.0 s, PID 1753117</span>
+            </div>
+            <div id="s4-nd-plant" class="s4-proc">
+              <span class="s4-pname">plant_sim</span>
+              <span class="s4-pstate">Running at 200 Hz</span>
+            </div>
+            <div id="s4-nd-ctrl" class="s4-proc">
+              <span class="s4-pname">ctrl_node</span>
+              <span class="s4-pstate">Running 6-DoF control</span>
+            </div>
+            <div id="s4-nd-alloc" class="s4-proc">
+              <span class="s4-pname">alloc_node</span>
+              <span class="s4-pstate">Running QP allocator</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 08: local 14.68 -> 31.78 -->
+    <div id="s4-beat08" class="beat-layer beat-hidden">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Verified QEMU output, emulated timing</span>
+      </div>
+      <h2 id="s4-b8-h1">Zero crashes, five-tick fallback, 7.0 ms respawn.</h2>
+      <div class="body">
+        <div class="s4-b8-wrap">
+          <div class="s4-stats">
+            <div id="s4-mk1" class="s4-stat">
+              <span class="s4-sk">Deadline misses</span>
+              <span class="fig s4-sv">0 / 2,400</span>
+            </div>
+            <div id="s4-mk2" class="s4-stat">
+              <span class="s4-sk">Safe fallback</span>
+              <span class="fig s4-sv">5 ticks</span>
+            </div>
+            <div id="s4-mk3" class="s4-stat s4-stat-lead">
+              <span class="s4-sk">Watchdog respawn</span>
+              <span id="s4-ms-num" class="fig s4-sv">7.017 ms</span>
+            </div>
+            <div id="s4-mk4" class="s4-stat">
+              <span class="s4-sk">IPC reconnect</span>
+              <span class="fig s4-sv">1 auto</span>
+            </div>
+          </div>
+          <div id="s4-chart-box" class="well s4-chart" data-layout-ignore>
+    <svg viewBox="0 0 1664 384" width="100%" height="100%" role="img" aria-label="Demo C 2,400-step total latency trace under live SIGKILL fault">
+      <defs>
+        <linearGradient id="s4TraceGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="svg-stop-top"/>
+          <stop offset="100%" class="svg-stop-bot"/>
+        </linearGradient>
+      </defs>
+      <line x1="104" y1="322.0" x2="1632" y2="322.0" class="svg-grid"/><text x="90" y="328.0" class="svg-axis" text-anchor="end">0 μs</text><line x1="104" y1="186.5" x2="1632" y2="186.5" class="svg-grid"/><text x="90" y="192.5" class="svg-axis" text-anchor="end">2500 μs</text><line x1="104" y1="51.1" x2="1632" y2="51.1" class="svg-grid"/><text x="90" y="57.1" class="svg-axis" text-anchor="end">5000 μs</text><text x="104.0" y="356" class="svg-axis" text-anchor="middle">0 s</text><text x="486.0" y="356" class="svg-label" text-anchor="middle">3 s</text><text x="868.0" y="356" class="svg-axis" text-anchor="middle">6 s</text><text x="1250.0" y="356" class="svg-axis" text-anchor="middle">9 s</text><text x="1632.0" y="356" class="svg-axis" text-anchor="middle">12 s</text>
+      <line x1="104" y1="51.1" x2="1632" y2="51.1" class="svg-ref-line"/>
+      <text x="1632" y="41.1" class="svg-label-muted" text-anchor="end">5,000 μs deadline (200 Hz), 0 misses</text>
+      <polygon id="s4-area" points="104,322 111.0,320.3 119.3,319.0 128.2,314.3 132.0,315.9 143.5,309.6 146.0,318.4 155.6,319.0 166.4,317.8 172.8,312.6 181.0,316.8 195.0,319.1 200.8,315.9 211.6,316.5 218.0,317.2 224.3,313.5 237.1,315.9 244.7,317.9 251.7,317.5 263.8,316.1 272.1,316.4 281.6,317.8 284.8,319.3 297.5,319.0 305.8,318.5 314.7,316.6 321.1,317.7 332.6,312.6 337.0,315.7 342.8,319.0 354.2,315.8 365.7,318.8 373.9,319.4 383.5,317.8 386.0,318.3 399.4,316.1 403.2,316.2 413.4,319.0 423.0,319.1 427.4,319.2 441.4,315.0 450.3,316.4 455.4,317.6 461.2,319.4 475.8,319.3 484.7,317.4 490.5,316.5 500.6,316.1 507.6,316.7 516.6,316.2 526.7,317.5 528.0,317.1 538.2,317.8 552.9,319.3 561.1,318.2 566.9,316.3 570.7,318.1 587.2,319.1 590.4,319.2 598.7,319.2 612.7,314.4 614.6,318.3 628.0,318.0 638.2,316.3 642.6,320.8 654.1,315.1 662.4,318.0 669.4,316.4 673.2,318.8 687.8,317.2 691.6,316.2 698.0,318.7 709.5,312.3 722.2,318.4 723.5,318.3 738.8,318.2 743.2,318.7 750.9,317.2 762.3,320.8 771.9,316.8 781.4,313.3 789.7,319.1 799.2,314.2 806.9,317.5 813.2,319.2 821.5,317.2 833.0,318.2 838.1,316.5 848.3,319.0 854.0,319.2 866.1,319.1 873.1,319.2 877.5,317.7 892.2,316.7 896.0,316.8 908.7,318.6 913.8,316.7 924.7,318.4 933.6,312.5 938.7,314.3 945.0,317.7 955.9,315.3 969.2,318.4 977.5,315.5 979.4,315.2 986.4,316.6 1002.3,317.0 1010.0,314.3 1018.9,318.6 1028.4,319.0 1035.4,318.4 1043.1,317.7 1048.8,317.1 1054.5,315.1 1069.8,318.1 1074.3,315.7 1080.6,316.3 1090.8,319.5 1101.7,317.3 1111.8,310.7 1115.7,310.7 1123.3,312.2 1137.3,311.4 1139.2,306.5 1152.6,318.8 1164.0,294.5 1164.7,314.2 1181.2,315.5 1188.9,318.4 1196.5,313.3 1204.8,315.1 1212.4,311.8 1215.6,317.9 1230.3,318.9 1239.8,317.3 1246.8,312.7 1250.6,315.5 1258.9,317.4 1268.5,315.8 1275.5,318.9 1291.4,314.3 1300.3,310.3 1305.4,312.0 1315.6,311.9 1320.0,308.6 1330.2,309.9 1334.7,310.4 1348.0,285.5 1356.3,300.7 1360.1,299.1 1371.6,300.6 1380.5,315.8 1389.4,317.7 1397.1,317.4 1404.7,318.7 1418.7,318.3 1425.1,316.2 1430.2,316.8 1440.4,318.8 1447.4,316.2 1455.0,318.6 1463.9,316.9 1476.0,317.0 1481.7,316.1 1493.8,319.0 1499.6,317.4 1507.9,316.5 1518.0,318.5 1523.1,319.3 1533.3,319.1 1545.4,315.1 1549.2,318.8 1560.1,319.0 1571.5,312.7 1574.7,318.6 1588.7,314.7 1591.9,313.1 1604.6,315.0 1607.8,318.7 1619.9,316.8 1628.8,314.9 1632,322" fill="url(#s4TraceGrad)"/>
+      <polyline id="s4-trace" points="111.0,320.3 119.3,319.0 128.2,314.3 132.0,315.9 143.5,309.6 146.0,318.4 155.6,319.0 166.4,317.8 172.8,312.6 181.0,316.8 195.0,319.1 200.8,315.9 211.6,316.5 218.0,317.2 224.3,313.5 237.1,315.9 244.7,317.9 251.7,317.5 263.8,316.1 272.1,316.4 281.6,317.8 284.8,319.3 297.5,319.0 305.8,318.5 314.7,316.6 321.1,317.7 332.6,312.6 337.0,315.7 342.8,319.0 354.2,315.8 365.7,318.8 373.9,319.4 383.5,317.8 386.0,318.3 399.4,316.1 403.2,316.2 413.4,319.0 423.0,319.1 427.4,319.2 441.4,315.0 450.3,316.4 455.4,317.6 461.2,319.4 475.8,319.3 484.7,317.4 490.5,316.5 500.6,316.1 507.6,316.7 516.6,316.2 526.7,317.5 528.0,317.1 538.2,317.8 552.9,319.3 561.1,318.2 566.9,316.3 570.7,318.1 587.2,319.1 590.4,319.2 598.7,319.2 612.7,314.4 614.6,318.3 628.0,318.0 638.2,316.3 642.6,320.8 654.1,315.1 662.4,318.0 669.4,316.4 673.2,318.8 687.8,317.2 691.6,316.2 698.0,318.7 709.5,312.3 722.2,318.4 723.5,318.3 738.8,318.2 743.2,318.7 750.9,317.2 762.3,320.8 771.9,316.8 781.4,313.3 789.7,319.1 799.2,314.2 806.9,317.5 813.2,319.2 821.5,317.2 833.0,318.2 838.1,316.5 848.3,319.0 854.0,319.2 866.1,319.1 873.1,319.2 877.5,317.7 892.2,316.7 896.0,316.8 908.7,318.6 913.8,316.7 924.7,318.4 933.6,312.5 938.7,314.3 945.0,317.7 955.9,315.3 969.2,318.4 977.5,315.5 979.4,315.2 986.4,316.6 1002.3,317.0 1010.0,314.3 1018.9,318.6 1028.4,319.0 1035.4,318.4 1043.1,317.7 1048.8,317.1 1054.5,315.1 1069.8,318.1 1074.3,315.7 1080.6,316.3 1090.8,319.5 1101.7,317.3 1111.8,310.7 1115.7,310.7 1123.3,312.2 1137.3,311.4 1139.2,306.5 1152.6,318.8 1164.0,294.5 1164.7,314.2 1181.2,315.5 1188.9,318.4 1196.5,313.3 1204.8,315.1 1212.4,311.8 1215.6,317.9 1230.3,318.9 1239.8,317.3 1246.8,312.7 1250.6,315.5 1258.9,317.4 1268.5,315.8 1275.5,318.9 1291.4,314.3 1300.3,310.3 1305.4,312.0 1315.6,311.9 1320.0,308.6 1330.2,309.9 1334.7,310.4 1348.0,285.5 1356.3,300.7 1360.1,299.1 1371.6,300.6 1380.5,315.8 1389.4,317.7 1397.1,317.4 1404.7,318.7 1418.7,318.3 1425.1,316.2 1430.2,316.8 1440.4,318.8 1447.4,316.2 1455.0,318.6 1463.9,316.9 1476.0,317.0 1481.7,316.1 1493.8,319.0 1499.6,317.4 1507.9,316.5 1518.0,318.5 1523.1,319.3 1533.3,319.1 1545.4,315.1 1549.2,318.8 1560.1,319.0 1571.5,312.7 1574.7,318.6 1588.7,314.7 1591.9,313.1 1604.6,315.0 1607.8,318.7 1619.9,316.8 1628.8,314.9" class="svg-main-line" stroke-dasharray="1697" stroke-dashoffset="1697"/>
+      <g id="s4-kill-ann">
+        <line x1="486.0" y1="24" x2="486.0" y2="322" class="svg-pin"/>
+        <text x="502.0" y="120" class="svg-label">SIGKILL dob_node at 3.0 s</text>
+        <text x="502.0" y="148" class="svg-label-muted">5 fallback ticks, 7.017 ms respawn</text>
+      </g>
+      <g id="s4-max-ann">
+        <text x="1632" y="128" class="svg-label-accent" text-anchor="end">Max 674.00 μs</text>
+        <text x="1632" y="156" class="svg-label-muted" text-anchor="end">Median 26.19 μs across 2,400 steps</text>
+      </g>
+    </svg></div>
+          <div id="s4-wd" class="s4-wd">
+            <span>R5 kill-to-ready (QEMU emulated)</span>
+            <span>dob_node<span class="s4-wd-val">7.017 ms</span></span>
+            <span>alloc_node<span class="s4-wd-val">6.909 ms</span></span>
+            <span>ctrl_node<span class="s4-wd-val">7.328 ms</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s4-prog", { scaleX: 82.47 / 165 }, { scaleX: 114.25 / 165, duration: 31.78, ease: "none" }, 0);
+
+    // Beat 07 (0.00 -> 14.68)
+    tl.fromTo("#s4-beat07", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s4-b7-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s4-term7", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 0.55);
+    ["#s4-l1","#s4-l2","#s4-l3","#s4-l4","#s4-l5","#s4-l6"].forEach((sel, idx) => {
+      tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.32, ease: "power3.out" }, 1.15 + idx * 1.15);
+    });
+    tl.fromTo("#s4-nd-dob",   { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 6.40);
+    tl.fromTo("#s4-nd-plant", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 9.80);
+    tl.fromTo("#s4-nd-ctrl",  { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 10.60);
+    tl.fromTo("#s4-nd-alloc", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 11.40);
+
+    // Cross-dissolve Beat 07 -> Beat 08
+    tl.fromTo("#s4-beat07", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 14.35);
+    tl.fromTo("#s4-beat08", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 14.50);
+
+    // Beat 08 (14.68 -> 31.78)
+    tl.fromTo("#s4-b8-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 14.65);
+    tl.fromTo(["#s4-mk1","#s4-mk2","#s4-mk3","#s4-mk4"],
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.45, stagger: 0.10, ease: "power3.out" }, 15.00);
+    tl.fromTo("#s4-chart-box", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 16.00);
+    tl.fromTo("#s4-trace", { strokeDashoffset: 1697 }, { strokeDashoffset: 0, duration: 2.20, ease: "power2.inOut" }, 16.60);
+    tl.fromTo("#s4-area", { opacity: 0 }, { opacity: 1, duration: 0.85, ease: "power2.out" }, 17.80);
+    tl.fromTo("#s4-kill-ann", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power3.out" }, 19.60);
+    tl.fromTo("#s4-max-ann", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power3.out" }, 22.00);
+
+    const msObj = { v: 0 };
+    const msEl = document.getElementById("s4-ms-num");
+    tl.fromTo(msObj, { v: 0 }, {
+      v: 7.017,
+      duration: 1.00,
+      ease: "power3.out",
+      onUpdate: () => { msEl.textContent = msObj.v.toFixed(3) + " ms"; }
+    }, 25.00);
+    tl.fromTo("#s4-wd", { opacity: 0 }, { opacity: 1, duration: 0.50, ease: "power3.out" }, 26.80);
+
+    tl.fromTo("#s4-beat08", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 31.48);
+    window.__timelines["s4_r5_fault"] = tl;
+  </script>
+</template>

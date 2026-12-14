@@ -1,0 +1,575 @@
+<template>
+  <style>
+    /* Hallmark · shape: Narrative Workflow · genre: atmospheric · theme: Midnight (by request) · job: try · draw: fixed-video-13beat
+ * hero: Settled · nav: folio · footer: disclosure · imagery: telemetry charts and PiP · signature: monumental tabular QNX proof figures on midnight ground
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · scene: s6_closing_endcard · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, 1920x1080 video scenes share a folio rail; varied each beat between monumental figures, hairline registers, small multiples, and stepped-lightness wells */
+
+    
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("assets/fonts/MonaSans-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    /* Hallmark shared spacing scale */
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+
+    /* Broadcast 1920x1080 safe-zone & video layout tokens */
+    --safe-x: 96px;
+    --safe-top: 54px;
+    --safe-bottom: 54px;
+    --safe-cap-reserve: 184px;
+    --pip-clear-w: 1320px;
+    --folio-h: 40px;
+    --meter-h: 2px;
+    --container: 1728px;
+
+    /* Exact Hallmark Midnight colour tokens (OKLCH, zero warm hues) */
+    --color-paper: oklch(14% 0.048 264);
+    --color-paper-2: oklch(18.5% 0.052 264);
+    --color-paper-3: oklch(23% 0.055 264);
+    --color-ink: oklch(95% 0.016 250);
+    --color-ink-2: oklch(88% 0.05 245);
+    --color-muted: oklch(73% 0.04 256);
+    --color-rule: oklch(29% 0.058 264);
+    --color-rule-2: oklch(40% 0.06 262);
+    --color-accent: oklch(80% 0.11 230);
+    --color-accent-2: oklch(58% 0.1 236);
+    --color-accent-ink: oklch(16% 0.05 264);
+    --color-focus: oklch(84% 0.12 228);
+
+    /* Midnight derived overlays (tokenized, alpha overlays only) */
+    --color-transparent: transparent;
+    --color-scrim: oklch(14% 0.048 264 / 0.92);
+    --color-inset: oklch(95% 0.016 250 / 0.12);
+    --color-bar-ref: oklch(58% 0.1 236 / 0.36);
+    --color-band-pulse: oklch(23% 0.055 264 / 0.78);
+    --color-trace-top: oklch(80% 0.11 230 / 0.24);
+    --color-trace-bot: oklch(80% 0.11 230 / 0.01);
+
+    /* Single font family: Mona Sans variable (300/125% display, 400/500 normal width) */
+    --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-display);
+    --font-outlier: var(--font-display);
+
+    /* Square geometry, hairline rules, stepped lightness */
+    --radius-card: 0;
+    --radius-pill: 0;
+    --rule-hair: 1px;
+    --shadow-card: 0 24px 48px -24px oklch(6% 0.04 264 / 0.7);
+    --tracking-display: -0.015em;
+    --tracking-fig: -0.03em;
+    --display-weight: 300;
+    --display-stretch: 125%;
+
+    /* Video-calibrated 1080p typography tokens (100% Mona Sans, 3 weights: 300/400/500) */
+    --type-meta: 19px;
+    --type-body: 22px;
+    --type-code: 23px;
+    --type-lead: 25px;
+    --type-title: 28px;
+    --type-caption: 35px;
+    --type-stat: 42px;
+    --type-h2: 50px;
+    --type-h1: 62px;
+    --type-end-h1: 80px;
+    --type-fig-md: 92px;
+    --type-fig-xl: 142px;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  html, body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: var(--space-3xs) solid var(--color-focus);
+    outline-offset: var(--space-3xs);
+  }
+
+  #root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* Continuous flat Midnight ground: zero gradients, zero grid, zero glow */
+  .scene-surface {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper);
+  }
+
+  /* Beat container strictly inside 5% broadcast safe zone */
+  .beat-layer {
+    position: absolute;
+    inset: 0;
+    padding: var(--safe-top) var(--safe-x) var(--safe-cap-reserve) var(--safe-x);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scoped under .js so markup remains visible without scripting (Floor Gate 62) */
+  .js .beat-hidden {
+    opacity: 0;
+  }
+
+  /* Quiet running folio + integrated 2px azure progress meter */
+  .folio {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--folio-h);
+    padding-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    line-height: 1.2;
+  }
+
+  .folio-brand {
+    font-weight: 500;
+    color: var(--color-ink-2);
+  }
+
+  .folio-context {
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-rail {
+    position: absolute;
+    top: calc(var(--safe-top) + var(--folio-h) - var(--meter-h));
+    left: var(--safe-x);
+    width: var(--container);
+    height: var(--meter-h);
+    background: var(--color-rule);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--color-accent);
+    transform-origin: left center;
+  }
+
+  /* Display headlines: Mona Sans 300 expanded 125%, unified single color */
+  h1, h2 {
+    margin: 0 0 var(--space-lg) 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: var(--type-h1); }
+  h2 { font-size: var(--type-h2); }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .fig {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-stretch: var(--display-stretch);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-fig);
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-lg);
+    min-height: 0;
+  }
+
+  .pip-clear {
+    width: var(--pip-clear-w);
+  }
+
+  /* Midnight stepped-lightness well: square 0px, NO border outline */
+  .well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+  }
+
+  .well-raised {
+    background: var(--color-paper-3);
+    border-radius: var(--radius-card);
+  }
+
+  /* Clean unchromed log / code well (zero macOS traffic lights, zero borders) */
+  .log-well {
+    background: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    height: auto;
+  }
+
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .log-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--type-code);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-line { white-space: pre; }
+  .log-dim { color: var(--color-muted); }
+  .log-strong { color: var(--color-ink); font-weight: 500; }
+  .log-accent { color: var(--color-accent); font-weight: 500; }
+
+  /* Subtle 2px azure accent rule (Midnight signature meter) */
+  .meter-bar {
+    height: var(--meter-h);
+    background: var(--color-rule-2);
+    width: 100%;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  /* Quiet bottom disclosure line (never a loud pill or warm banner) */
+  .disclosure {
+    padding-top: var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--type-meta);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Shared SVG typography & stroke tokens (zero literal colours or fonts) */
+  svg { display: block; }
+  .svg-axis { font-family: var(--font-body); font-size: 19px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .svg-label-muted { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-label-accent { font-family: var(--font-body); font-size: 20px; font-weight: 500; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+  .svg-node-title { font-family: var(--font-body); font-size: 26px; font-weight: 500; fill: var(--color-ink); }
+  .svg-node-sub { font-family: var(--font-body); font-size: 20px; font-weight: 400; fill: var(--color-ink-2); }
+  .svg-node-meta { font-family: var(--font-body); font-size: 18px; font-weight: 400; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .svg-grid { stroke: var(--color-rule); stroke-width: 1; }
+  .svg-pin { stroke: var(--color-rule-2); stroke-width: 1.5; }
+  .svg-ref-line { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 8 6; }
+  .svg-main-line { fill: none; stroke: var(--color-accent); stroke-width: 3; }
+  .svg-bar-ref { fill: var(--color-bar-ref); }
+  .svg-bar-main { fill: var(--color-accent); }
+  .svg-pulse-band { fill: var(--color-band-pulse); }
+  .svg-node-box { fill: var(--color-paper-2); }
+  .svg-node-lead { fill: var(--color-paper-3); }
+  .svg-accent-strip { fill: var(--color-accent); }
+  .svg-rule-strip { fill: var(--color-rule-2); }
+  .svg-ipc-main { fill: none; stroke: var(--color-accent); stroke-width: 2.5; }
+  .svg-ipc-ret { fill: none; stroke: var(--color-ink-2); stroke-width: 2.5; }
+  .svg-ipc-sup { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+  .svg-marker-accent { fill: var(--color-accent); }
+  .svg-marker-ink { fill: var(--color-ink-2); }
+  .svg-marker-muted { fill: var(--color-muted); }
+  .svg-stop-top { stop-color: var(--color-accent); stop-opacity: 0.24; }
+  .svg-stop-bot { stop-color: var(--color-accent); stop-opacity: 0.01; }
+  code { font-family: inherit; }
+
+
+    .s6-index {
+      width: 1120px;
+      display: flex;
+      flex-direction: column;
+      border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    .s6-row {
+      padding: var(--space-lg) 0;
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .s6-path {
+      font-size: var(--type-meta);
+      font-weight: 500;
+      color: var(--color-accent);
+    }
+    .s6-title {
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .s6-desc {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--color-muted);
+    }
+
+    /* Beat 12: Concise Quickstart readable in 3.5 s */
+    .s6-qwrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+    .s6-qbody {
+      font-size: var(--type-title);
+      line-height: 1.65;
+      gap: var(--space-sm);
+    }
+    .s6-checks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: var(--rule-hair) solid var(--color-rule);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+    .s6-check {
+      padding: var(--space-md) var(--space-lg);
+      border-right: var(--rule-hair) solid var(--color-rule);
+      font-size: var(--type-lead);
+      font-weight: 500;
+      color: var(--color-ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .s6-check:first-child { padding-left: 0; }
+    .s6-check:last-child { border-right: none; padding-right: 0; }
+
+    /* Beat 13: Left-aligned architectural Midnight film title card (no captions) */
+    .s6-end-layer {
+      position: absolute;
+      inset: 0;
+      padding: var(--safe-top) var(--safe-x) var(--safe-bottom) var(--safe-x);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: var(--space-lg);
+    }
+    .s6-end-track {
+      font-size: var(--type-body);
+      font-weight: 500;
+      color: var(--color-muted);
+    }
+    .s6-end-title {
+      font-family: var(--font-display);
+      font-size: var(--type-end-h1);
+      font-weight: var(--display-weight);
+      font-stretch: var(--display-stretch);
+      font-synthesis: none;
+      letter-spacing: var(--tracking-display);
+      line-height: 1.02;
+      color: var(--color-ink);
+      margin: 0;
+    }
+    .s6-end-rule {
+      width: 144px;
+    }
+    .s6-end-tag {
+      font-size: var(--type-lead);
+      font-weight: 400;
+      color: var(--color-ink-2);
+      line-height: 1.45;
+    }
+    .s6-end-repo {
+      margin-top: var(--space-sm);
+      background: var(--color-paper-2);
+      padding: var(--space-md) var(--space-lg);
+      font-size: var(--type-title);
+      font-weight: 500;
+      color: var(--color-ink);
+      border-left: var(--space-3xs) solid var(--color-accent);
+    }
+    .s6-end-disc {
+      position: absolute;
+      left: var(--safe-x);
+      right: var(--safe-x);
+      bottom: var(--safe-bottom);
+      padding-top: var(--space-sm);
+      border-top: var(--rule-hair) solid var(--color-rule);
+      font-size: var(--type-meta);
+      color: var(--color-muted);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s6_closing_endcard" data-width="1920" data-height="1080">
+    <div class="scene-surface" data-layout-ignore></div>
+    <div class="progress-rail" data-layout-ignore><div id="s6-prog" class="progress-fill"></div></div>
+
+    <!-- BEAT 11: local 0.00 -> 8.86 (PiP ON) -->
+    <div id="s6-beat11" class="beat-layer">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Open-source and reproducible</span>
+      </div>
+      <h2 id="s6-b11-h1">V&amp;V40 suite, Colab, and QNX 8.0 codelab.</h2>
+      <div class="body pip-clear">
+        <div class="s6-index">
+          <div id="s6-c1" class="s6-row">
+            <div class="s6-path">docs/VERIFICATION.md</div>
+            <div class="s6-title">4-layer V&amp;V40 verification suite</div>
+            <div class="s6-desc">Unit tests, paired Monte Carlo sweeps, and QNX QEMU checks</div>
+          </div>
+          <div id="s6-c2" class="s6-row">
+            <div class="s6-path">montecarlo_s1_s5_colab.ipynb</div>
+            <div class="s6-title">One-click Google Colab (100 seeds)</div>
+            <div class="s6-desc">Reproduce S1 to S5 closed-loop sweeps directly in the browser</div>
+          </div>
+          <div id="s6-c3" class="s6-row">
+            <div class="s6-path">docs/CODELAB.md</div>
+            <div class="s6-title">7-step QNX 8.0 developer codelab</div>
+            <div class="s6-desc">Build, spawn, and verify all five processes end-to-end</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 12: local 8.86 -> 12.38 (3.52 s — PiP OFF) -->
+    <div id="s6-beat12" class="beat-layer beat-hidden">
+      <div class="folio">
+        <span class="folio-brand">QNX 8.0</span>
+        <span class="folio-context">Quickstart reproduction</span>
+      </div>
+      <h2 id="s6-b12-h1">Reproduce every benchmark from source.</h2>
+      <div class="body">
+        <div class="s6-qwrap">
+          <div id="s6-qterm" class="log-well">
+            <div class="log-head">
+              <span>Zero external C dependencies</span>
+              <span>Host and QNX SDP 8.0</span>
+            </div>
+            <div class="log-body s6-qbody">
+              <div class="log-line"><span class="log-accent">$</span> git clone github.com/Teaquilla/qnx-rov-6dof-control</div>
+              <div class="log-line"><span class="log-accent">$</span> make all &amp;&amp; make test &amp;&amp; make mc</div>
+              <div class="log-line"><span class="log-accent">$</span> make -f Makefile.qnx all &amp;&amp; bash tools/run_qnx_bench.sh</div>
+            </div>
+          </div>
+          <div id="s6-checks" class="s6-checks">
+            <div class="s6-check">0 compiler warnings</div>
+            <div class="s6-check">900 Monte Carlo episodes</div>
+            <div class="s6-check">0 bound violations or NaNs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT 13: local 12.38 -> 16.16 (3.78 s — End Card, No Captions) -->
+    <div id="s6-beat13" class="s6-end-layer beat-hidden" data-hold>
+      <div id="s6-e-track" class="s6-end-track">QNX Global Hackathon 2026, Robotics and Medical track</div>
+      <h1 id="s6-e-title" class="s6-end-title">Deterministic 6-DoF ROV<br/>control on QNX 8.0.</h1>
+      <div id="s6-e-rule" class="meter-bar s6-end-rule"><div class="meter-bar-fill"></div></div>
+      <div id="s6-e-tag" class="s6-end-tag">Zero-heap C11, five isolated QNX 8.0 processes, and live fault recovery.</div>
+      <div id="s6-e-repo" class="s6-end-repo">github.com/Teaquilla/qnx-rov-6dof-control</div>
+      <div id="s6-e-disc" class="s6-end-disc">Simulated 6-DoF ROV plant. QEMU x86_64 timing is emulated, not representative of bare-metal QNX.</div>
+    </div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("js");
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-prog", { scaleX: 148.84 / 165 }, { scaleX: 1.0, duration: 16.16, ease: "none" }, 0);
+
+    // Beat 11 (0.00 -> 8.86)
+    tl.fromTo("#s6-beat11", { opacity: 0 }, { opacity: 1, duration: 0.30, ease: "power2.inOut" }, 0);
+    tl.fromTo("#s6-b11-h1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.10);
+    tl.fromTo("#s6-c1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.70);
+    tl.fromTo("#s6-c2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 3.60);
+    tl.fromTo("#s6-c3", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 5.90);
+
+    // Beat 11 -> Beat 12
+    tl.fromTo("#s6-beat11", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 8.56);
+    tl.fromTo("#s6-beat12", { opacity: 0 }, { opacity: 1, duration: 0.32, ease: "power2.inOut" }, 8.74);
+    tl.fromTo("#s6-qterm", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 8.84);
+    tl.fromTo("#s6-checks", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 9.20);
+
+    // Beat 12 -> Beat 13 End Card (hide top progress rail cleanly on final card)
+    tl.fromTo("#s6-beat12", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 12.08);
+    tl.fromTo(".progress-rail", { opacity: 1 }, { opacity: 0, duration: 0.30, ease: "power2.inOut", immediateRender: false }, 12.08);
+    tl.fromTo("#s6-beat13", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 12.26);
+    tl.fromTo(["#s6-e-track", "#s6-e-title", "#s6-e-rule", "#s6-e-tag", "#s6-e-repo", "#s6-e-disc"],
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: "power3.out" }, 12.35);
+
+    window.__timelines["s6_closing_endcard"] = tl;
+  </script>
+</template>
